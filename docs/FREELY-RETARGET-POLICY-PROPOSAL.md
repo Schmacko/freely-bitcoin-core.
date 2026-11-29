@@ -192,3 +192,10 @@ Still deliberately outside this approval: numeric powLimit, genesis nBits, times
 ## 10. Cross-document update — 18 November 2026
 
 The 16 November retarget approval remains unchanged: 600-second spacing, 2,016-block interval, 14-day target timespan, ¼×–4× clamp, production minimum-difficulty disabled and retargeting enabled. The later 17 November BIP94 approval is a separate consensus decision and must be carried into the eventual FREELY parameter object as `enforce_BIP94 = true`, subject to the existing v32.1 compatibility audit and passing C++/functional tests. No numeric `powLimit`, genesis `nBits`, network identity or production genesis is selected by this update.
+
+
+## 11. Consolidated approval clarification — 18 November 2026
+
+The statements in sections 6 and 10 that numeric `powLimit`, genesis `nBits` and network identity were outside the 16 November retarget-policy decision remain historically correct for that decision, but those items were subsequently approved as part of the four-area baseline on 18 November 2026. The separately approved values are `powLimit = 00000000ffffffffffffffffffffffffffffffffffffffffffffffffffffffff`, genesis `nBits = 0x1d00ffff`, and BIP94 enabled from genesis. The network identity and script-activation matrix are recorded in `FREELY-APPROVED-PROTOCOL-PARAMETERS.md`.
+
+This retarget proposal itself remains limited to retarget/minimum-difficulty policy. Approval authorizes implementation and verification only; it does not activate production parameters or authorize public RPC/P2P exposure, DNS seeds, mining deployment, deployment or launch. The derived genesis nonce and final block hash remain candidate outputs pending explicit owner sign-off.
