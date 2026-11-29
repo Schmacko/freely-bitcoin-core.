@@ -34,8 +34,8 @@ Rationale: the conventional genesis output is not inserted into the spendable UT
 | Minimum-difficulty blocks | Disabled on production FREELY | **Owner-approved 16 Nov 2026** |
 | No-retargeting | Disabled on production FREELY | **Owner-approved 16 Nov 2026** |
 | BIP94 time-warp mitigation | Enable from genesis (`enforce_BIP94 = true`): first-period target base plus first-block timestamp bound (previous block time − 600 seconds) | **Owner-approved 17 Nov 2026; both code paths and dedicated tests required before activation** |
-| PoW limit | Do not select a numeric target until initial mining model and attack assumptions are reviewed | This is a consensus-critical ceiling and genesis target constraint |
-| Genesis nBits | Must encode a target no easier than the approved PoW limit | Cannot be chosen independently |
+| PoW limit | `00000000ffffffffffffffffffffffffffffffffffffffffffffffffffffffff` | **Owner-approved 18 Nov 2026**; runtime integration and security verification remain gated |
+| Genesis nBits | `0x1d00ffff` | **Owner-approved 18 Nov 2026**; compact target is valid and no easier than the approved PoW limit |
 | Timestamp validity | Preserve upstream median-time-past and future-time checks; document any additional rules | Avoid needless divergence |
 
 Important security limitation: a 600-second target does not guarantee a 600-second block interval. Actual timing depends on total honest hash rate and difficulty. A low-hashrate public chain is exposed to rented or redirected SHA-256 hash power, majority attacks and reorganizations. A high initial difficulty can stall; an easy one does not create security.
@@ -75,16 +75,22 @@ These are not merely performance settings. Chainwork, assume-valid, checkpoints 
 
 ## E. Network identity
 
-The provisional candidates in the network parameter draft must be checked as a set before activation:
-- chain selector and config section;
-- data directory suffix;
-- P2P magic bytes;
-- P2P, RPC and Tor ports;
-- Base58 P2PKH, P2SH and WIF prefixes;
-- extended public/private key versions;
-- Bech32/Bech32m HRP.
+The owner-approved identity set was approved on 18 November 2026 and is recorded in [the approved protocol parameter baseline](FREELY-APPROVED-PROTOCOL-PARAMETERS.md):
 
-**Recommendation:** use no public seeds and no public peer discovery during private development. Use explicitly configured local peers and separate data directories. Before any public testnet, collision-check every identity value and publish the frozen sheet.
+| Field | Approved value | Activation status |
+|---|---|---|
+| Chain/config name | `freely` | Runtime integration gated |
+| P2P message start | `fa c3 b7 d1` | Runtime collision tests pending |
+| P2P port | `49444` | Local binding tests pending |
+| RPC port | `49445` | Loopback-only policy retained; socket tests pending |
+| Data-directory suffix | `freely` | Isolation tests pending |
+| P2PKH / P2SH / WIF prefixes | `55` / `117` / `183` | Wallet round-trip tests pending |
+| Extended public/private key versions | `0x04464c59` / `0x04666c79` | Wallet round-trip tests pending |
+| Bech32 HRP | `fly` | Address round-trip tests pending |
+
+These approved values authorize implementation and verification only. They do not authorize public RPC/P2P exposure, DNS seeds, deployment or launch. The final derived genesis nonce/hash remain candidate outputs pending explicit owner sign-off.
+
+**Development restriction:** use no public seeds or public peer discovery during private development. Use explicitly configured local peers and separate data directories. Before any public network exposure, run collision tests against every built-in Bitcoin network, default and custom signet identities, cross-role port conflicts and the local host's actual port availability.
 
 ## F. Protocol behaviour to preserve unless a change is justified
 
