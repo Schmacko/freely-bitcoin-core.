@@ -73,6 +73,8 @@ BOOST_AUTO_TEST_CASE(freely_chain_selection_sets_base_but_rejects_incomplete_con
     BOOST_CHECK_EQUAL(BaseParams().DataDir(), "freely");
     BOOST_CHECK_EQUAL(BaseParams().RPCPort(), 49445);
     BOOST_CHECK_THROW(SelectParams(ChainType::FREELY), std::runtime_error);
+    // Restore the fixture's default chain after changing the global selectors.
+    BOOST_CHECK_NO_THROW(SelectParams(ChainType::MAIN));
 }
 
 BOOST_AUTO_TEST_SUITE_END()
