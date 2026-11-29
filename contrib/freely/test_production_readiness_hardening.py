@@ -58,6 +58,11 @@ class ProductionReadinessHardeningTests(unittest.TestCase):
         data["schema_version"] = True
         self.assertTrue(any("schema_version must be 1" in error for error in validate(data)))
 
+    def test_float_schema_version_is_rejected(self):
+        data = copy.deepcopy(TEMPLATE)
+        data["schema_version"] = 1.0
+        self.assertTrue(any("schema_version must be 1" in error for error in validate(data)))
+
     def test_boolean_open_findings_is_not_zero(self):
         data = passing_gate()
         data["gates"][1]["evidence"]["open_findings"] = False
@@ -66,7 +71,17 @@ class ProductionReadinessHardeningTests(unittest.TestCase):
     def test_malformed_https_authority_is_rejected_without_exception(self):
         data = passing_gate()
         data["gates"][1]["evidence"]["workflow_url"] = "https://[broken"
-        self.assertTrue(any("HTTPS workflow_url" in error for error in validate(data)))
+        self.assertTrue(any("canonical HTTPS GitHub Actions run URL" in error for error in validate(data)))
+
+    def test_non_github_workflow_host_is_rejected(self):
+        data = passing_gate()
+        data["gates"][1]["evidence"]["workflow_url"] = "https://example.com/example/repo/actions/runs/123"
+        self.assertTrue(any("canonical HTTPS GitHub Actions run URL" in error for error in validate(data)))
+
+    def test_url_must_identify_a_github_actions_run(self):
+        data = passing_gate()
+        data["gates"][1]["evidence"]["workflow_url"] = "https://github.com/example/repo"
+        self.assertTrue(any("canonical HTTPS GitHub Actions run URL" in error for error in validate(data)))
 
     def test_final_gate_requires_independent_audit_and_launch_authorization(self):
         data = passing_gate("G8")
