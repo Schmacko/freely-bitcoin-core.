@@ -1,0 +1,64 @@
+{
+  "schema_version": 1,
+  "project": "FREELY",
+  "release_candidate_sha": null,
+  "gates": [
+    {
+      "id": "G0",
+      "name": "Owner-approved protocol, consensus parameters, and network identity",
+      "status": "NOT_STARTED",
+      "owner_approvals": false,
+      "evidence": null
+    },
+    {
+      "id": "G1",
+      "name": "Reproducible source, toolchain, and build provenance",
+      "status": "NOT_STARTED",
+      "evidence": null
+    },
+    {
+      "id": "G2",
+      "name": "Consensus, monetary policy, proof-of-work, and retarget correctness",
+      "status": "NOT_STARTED",
+      "evidence": null
+    },
+    {
+      "id": "G3",
+      "name": "Genesis commitment, chain identity, and data-directory integrity",
+      "status": "NOT_STARTED",
+      "evidence": null
+    },
+    {
+      "id": "G4",
+      "name": "Wallet, node, RPC, P2P, recovery, and operational readiness",
+      "status": "NOT_STARTED",
+      "evidence": null
+    },
+    {
+      "id": "G5",
+      "name": "Security review, attack-surface controls, and remediation",
+      "status": "NOT_STARTED",
+      "evidence": null
+    },
+    {
+      "id": "G6",
+      "name": "Complete exact-commit cross-platform build and test matrix",
+      "status": "NOT_STARTED",
+      "evidence": null
+    },
+    {
+      "id": "G7",
+      "name": "Private testnet validation and operational rehearsal",
+      "status": "NOT_STARTED",
+      "evidence": null
+    },
+    {
+      "id": "G8",
+      "name": "Independent audit and separately authorized launch decision",
+      "status": "NOT_STARTED",
+      "independent_audit": false,
+      "launch_authorized": false,
+      "evidence": null
+    }
+  ]
+}
