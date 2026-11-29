@@ -171,7 +171,7 @@ A private development network is suitable for engineering validation. It is not 
 
 ## 9. Scope and approval boundary
 
-This is a static source audit only. It does not select final consensus parameters, change runtime code, create genesis, start mining, deploy nodes, or launch any network. All consensus-critical owner decisions remain open until explicitly approved.
+This is a static source audit only. It does not change runtime code, activate genesis, start mining, deploy nodes, or launch any network. At the time of the original audit, owner decisions were still open; the subsequent 18 November approvals are recorded in section 11.
 
 ## 10. Owner-approved policy reconciliation and audit closure — 16 November 2026
 
@@ -190,15 +190,16 @@ The project owner subsequently approved the production retarget policy. This sec
 
 At candidate height 2,016, the first retarget uses the completed period's first and last block timestamps (heights 0 and 2,015). At non-boundary heights, production FREELY carries forward the prior nBits. The deterministic synthetic compact-target vectors and exact expected encodings are maintained separately in FREELY-RETARGET-TEST-VECTORS.md on the retarget-test-vectors branch.
 
-### Remaining consensus decisions — not resolved by the policy approval
+### Subsequent owner-approved decisions — 18 November 2026
 
-- Numeric FREELY powLimit and corresponding genesis nBits.
-- Whether to adopt BIP94/time-warp mitigation and its exact semantics.
-- Genesis timestamp, output treatment and proof-of-work commitment.
-- Timestamp/MTP deviations, if any; upstream v32.1 remains the baseline.
-- Production activation matrix and network identity.
+The owner separately approved all four baseline protocol proposal areas on 18 November 2026. This supersedes the historical open-item labels above for the following values and policies:
 
-The owner-approved retarget settings do not authorize copying Bitcoin MAIN's PoW limit or genesis target. They also do not make a low-hashrate SHA-256d chain secure.
+- `powLimit`: `00000000ffffffffffffffffffffffffffffffffffffffffffffffffffffffff`.
+- Genesis `nBits`: `0x1d00ffff`.
+- BIP94 time-warp mitigation: enabled from genesis (`enforce_BIP94 = true`).
+- Network identity and script-activation matrix: approved as recorded in `FREELY-APPROVED-PROTOCOL-PARAMETERS.md` and the consensus decision register.
+
+The genesis timestamp and coinbase template are approved, but the derived nonce and final block hash remain candidate outputs pending explicit owner sign-off. Runtime integration, compatibility tests, security review and production activation remain separate gates. The approved target does not make a low-hashrate SHA-256d chain secure.
 
 ### Audit completion checklist
 
@@ -214,3 +215,8 @@ The owner-approved retarget settings do not authorize copying Bitcoin MAIN's PoW
 - [ ] Independent consensus/security review (later security phase).
 
 **Audit branch completion: 100% as a static PoW/difficulty audit deliverable.** Runtime parameter integration, C++ test execution, genesis activation and security review remain separate workstreams and are not claimed complete.
+
+
+## 11. Consolidated approval and activation boundary — 18 November 2026
+
+The owner approved all four baseline protocol proposal areas. The exact proof-of-work values and BIP94 policy are recorded above; the full identity and script activation values are maintained in `FREELY-APPROVED-PROTOCOL-PARAMETERS.md`. This audit remains a static source review. Approval authorizes implementation and verification, not production activation, public RPC/P2P exposure, DNS seeds, mining deployment, deployment or public launch. Final genesis nonce/hash sign-off is still outstanding.
