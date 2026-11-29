@@ -62,10 +62,6 @@ jobs:
           ./build/bin/test_bitcoin --run_test=freely_genesis_tests --log_level=test_suite
 
       - name: Run validation and PoW CTest suites
-        run: ctest --test-dir build --output-on-failure -R '^(validation_tests|pow_tests)
-      - name: Verify FREELY startup fails closed before network activation
-        run: python3 build/test/functional/test_runner.py --jobs=1 feature_freely_startup.py
-
-
+        run: ctest --test-dir build --output-on-failure -R '^(validation_tests|pow_tests)$'
       - name: Verify FREELY startup fails closed before network activation
         run: python3 build/test/functional/test_runner.py --jobs=1 feature_freely_startup.py
