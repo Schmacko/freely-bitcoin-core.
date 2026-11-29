@@ -43,6 +43,16 @@ def _is_iso_date(value: Any) -> bool:
     return parsed.isoformat() == value
 
 
+def _is_https_url(value: Any) -> bool:
+    if not isinstance(value, str):
+        return False
+    try:
+        parsed = urlparse(value)
+        return parsed.scheme == "https" and bool(parsed.netloc) and bool(parsed.path) and parsed.hostname is not None
+    except ValueError:
+        return False
+
+
 def _validate_evidence(
     gate_id: str,
     evidence: Any,
@@ -61,9 +71,7 @@ def _validate_evidence(
     elif commit_sha != release_candidate_sha:
         errors.append(f"{gate_id} evidence commit_sha must equal release_candidate_sha")
 
-    workflow_url = evidence.get("workflow_url")
-    parsed_url = urlparse(workflow_url) if isinstance(workflow_url, str) else None
-    if parsed_url is None or parsed_url.scheme != "https" or not parsed_url.netloc or not parsed_url.path:
+    if not _is_https_url(evidence.get("workflow_url")):
         errors.append(f"{gate_id} evidence requires an HTTPS workflow_url")
 
     if evidence.get("workflow_conclusion") != "success":
@@ -74,7 +82,7 @@ def _validate_evidence(
         errors.append(f"{gate_id} evidence requires named tests")
 
     evidence_type = evidence.get("evidence_type")
-    if evidence_type not in _ALLOWED_EVIDENCE_TYPES:
+    if not isinstance(evidence_type, str) or evidence_type not in _ALLOWED_EVIDENCE_TYPES:
         errors.append(f"{gate_id} evidence requires a recognized evidence_type")
 
     if not _nonempty_string(evidence.get("reviewer")):
@@ -94,7 +102,8 @@ def validate(data: Any) -> list[str]:
     if not isinstance(data, dict):
         return ["ledger must be a JSON object"]
 
-    if data.get("schema_version") != 1:
+    schema_version = data.get("schema_version")
+    if isinstance(schema_version, bool) or schema_version != 1:
         errors.append("schema_version must be 1")
     if data.get("project") != "FREELY":
         errors.append("project must be FREELY")
@@ -112,10 +121,12 @@ def validate(data: Any) -> list[str]:
         return errors
 
     gate_ids = [gate.get("id") for gate in gates if isinstance(gate, dict)]
+    string_gate_ids = [gate_id for gate_id in gate_ids if isinstance(gate_id, str)]
     if (
         len(gate_ids) != len(_REQUIRED_GATE_IDS)
-        or len(set(gate_ids)) != len(gate_ids)
-        or set(gate_ids) != _REQUIRED_GATE_IDS
+        or len(string_gate_ids) != len(gate_ids)
+        or len(set(string_gate_ids)) != len(string_gate_ids)
+        or set(string_gate_ids) != _REQUIRED_GATE_IDS
     ):
         errors.append("ledger requires each unique gate G0 through G8")
 
@@ -129,7 +140,7 @@ def validate(data: Any) -> list[str]:
             continue
 
         status = gate.get("status")
-        if status not in _ALLOWED_STATUSES:
+        if not isinstance(status, str) or status not in _ALLOWED_STATUSES:
             errors.append(f"{gate_id} has invalid status; allowed values: {', '.join(sorted(_ALLOWED_STATUSES))}")
             continue
 
