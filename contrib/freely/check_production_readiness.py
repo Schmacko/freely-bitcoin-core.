@@ -17,6 +17,7 @@ from urllib.parse import urlparse
 
 
 _SHA256_RE = re.compile(r"^[0-9a-f]{40}$")
+_GITHUB_RUN_PATH_RE = re.compile(r"^/[^/]+/[^/]+/actions/runs/[1-9][0-9]*/?$")
 _REQUIRED_GATE_IDS = {f"G{i}" for i in range(9)}
 _ALLOWED_STATUSES = {"NOT_STARTED", "IN_PROGRESS", "BLOCKED", "PASS"}
 _ALLOWED_EVIDENCE_TYPES = {
@@ -43,12 +44,19 @@ def _is_iso_date(value: Any) -> bool:
     return parsed.isoformat() == value
 
 
-def _is_https_url(value: Any) -> bool:
+def _is_github_actions_run_url(value: Any) -> bool:
     if not isinstance(value, str):
         return False
     try:
         parsed = urlparse(value)
-        return parsed.scheme == "https" and bool(parsed.netloc) and bool(parsed.path) and parsed.hostname is not None
+        return (
+            parsed.scheme == "https"
+            and parsed.hostname == "github.com"
+            and parsed.port in (None, 443)
+            and parsed.username is None
+            and parsed.password is None
+            and _GITHUB_RUN_PATH_RE.fullmatch(parsed.path) is not None
+        )
     except ValueError:
         return False
 
@@ -71,8 +79,8 @@ def _validate_evidence(
     elif commit_sha != release_candidate_sha:
         errors.append(f"{gate_id} evidence commit_sha must equal release_candidate_sha")
 
-    if not _is_https_url(evidence.get("workflow_url")):
-        errors.append(f"{gate_id} evidence requires an HTTPS workflow_url")
+    if not _is_github_actions_run_url(evidence.get("workflow_url")):
+        errors.append(f"{gate_id} evidence requires a canonical HTTPS GitHub Actions run URL")
 
     if evidence.get("workflow_conclusion") != "success":
         errors.append(f"{gate_id} requires workflow_conclusion=success")
@@ -97,13 +105,13 @@ def _validate_evidence(
 
 
 def validate(data: Any) -> list[str]:
-    """Return all schema and evidence errors; never mutate the supplied ledger."""
+    """Validate ledger structure and evidence consistency; do not mutate or remotely verify claims."""
     errors: list[str] = []
     if not isinstance(data, dict):
         return ["ledger must be a JSON object"]
 
     schema_version = data.get("schema_version")
-    if isinstance(schema_version, bool) or schema_version != 1:
+    if type(schema_version) is not int or schema_version != 1:
         errors.append("schema_version must be 1")
     if data.get("project") != "FREELY":
         errors.append("project must be FREELY")
@@ -188,11 +196,12 @@ def main() -> int:
 
     gates = data["gates"]
     passed = sum(gate["status"] == "PASS" for gate in gates)
-    print(f"Evidence ledger valid: {passed}/{len(gates)} gates marked PASS.")
+    print(f"Evidence ledger schema valid: {passed}/{len(gates)} gates marked PASS.")
+    print("Workflow URLs and conclusions are declarations; this tool does not remotely verify GitHub runs.")
     if passed != len(gates):
         print("FREELY is NOT production-ready; outstanding gates remain.")
     else:
-        print("All evidence gates are recorded. This validator does not launch, deploy, or expose a network.")
+        print("All evidence entries are internally consistent. This validator does not authorize or launch production.")
     return 0
 
 
