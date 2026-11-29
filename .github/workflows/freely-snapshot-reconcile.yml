@@ -1,0 +1,179 @@
+name: FREELY snapshot reconciliation helper
+
+on:
+  push:
+    branches:
+      - freely/core-chain-implementation
+
+permissions:
+  contents: write
+
+concurrency:
+  group: freely-snapshot-reconcile-\${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  create-clean-snapshot:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out source branch
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: true
+
+      - name: Create a clean implementation branch from the current integration base
+        run: |
+          set -euo pipefail
+          SOURCE_BRANCH="freely/core-chain-implementation"
+          BASE_BRANCH="freely/upstream-v32.1"
+          NEW_BRANCH="freely/core-chain-implementation-reconciled-20261129"
+
+          test "\${GITHUB_REF_NAME}" = "\${SOURCE_BRANCH}"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git fetch origin "+refs/heads/\${BASE_BRANCH}:refs/remotes/origin/\${BASE_BRANCH}" "+refs/heads/\${SOURCE_BRANCH}:refs/remotes/origin/\${SOURCE_BRANCH}"
+
+          SOURCE_SHA="\${GITHUB_SHA}"
+          BASE_SHA="$(git rev-parse "refs/remotes/origin/\${BASE_BRANCH}")"
+          if git ls-remote --exit-code --heads origin "\${NEW_BRANCH}" >/dev/null 2>&1; then
+            echo "Refusing to overwrite existing branch \${NEW_BRANCH}"
+            exit 1
+          fi
+
+          git switch --create "\${NEW_BRANCH}" "\${BASE_SHA}"
+
+          git diff --binary "\${BASE_SHA}...\${SOURCE_SHA}" -- \
+            src/bitcoin-cli.cpp \
+            src/chainparams.cpp \
+            src/chainparamsbase.cpp \
+            src/chainparamsbase.h \
+            src/qt/guiutil.cpp \
+            src/test/CMakeLists.txt \
+            src/test/chaintype_tests.cpp \
+            src/test/freely_genesis_tests.cpp \
+            src/util/chaintype.cpp \
+            src/util/chaintype.h \
+            test/functional/feature_freely_startup.py \
+            test/functional/test_runner.py \
+            > "\${RUNNER_TEMP}/freely-code.patch"
+          git apply --index "\${RUNNER_TEMP}/freely-code.patch"
+
+          python3 - <<'PY'
+          from pathlib import Path
+
+          params = Path("src/chainparamsbase.cpp")
+          content = params.read_text()
+          old = "Consider moving to testnet4 now by using -chain=testnet4."
+          new = "Consider moving to testnet4 now by using -testnet4."
+          if content.count(old) != 1:
+              raise SystemExit("Expected unrelated testnet help-text change was not found exactly once")
+          params.write_text(content.replace(old, new, 1))
+
+          genesis = Path("src/test/freely_genesis_tests.cpp")
+          content = genesis.read_text()
+          for line in (
+              "    candidate.nVersion = 1;\\n",
+              "    candidate.nTime = 1'794'960'000;\\n",
+              "    candidate.nBits = 0x1d00ffff;\\n",
+              "    candidate.hashPrevBlock.SetNull();\\n",
+          ):
+              if content.count(line) != 1:
+                  raise SystemExit(f"Expected candidate header line not found exactly once: {line.strip()}")
+              content = content.replace(line, "", 1)
+          old = "    CBlock candidate;\\n"
+          new = (
+              "    // Only the transaction vector contributes to this Merkle-root check.\\n"
+              "    // Header fields are intentionally not selected here.\\n"
+              "    CBlock candidate;\\n"
+          )
+          if content.count(old) != 1:
+              raise SystemExit("Expected CBlock candidate declaration was not found exactly once")
+          genesis.write_text(content.replace(old, new, 1))
+          PY
+
+          git add src/bitcoin-cli.cpp src/chainparams.cpp src/chainparamsbase.cpp src/chainparamsbase.h src/qt/guiutil.cpp src/test/CMakeLists.txt src/test/chaintype_tests.cpp src/test/freely_genesis_tests.cpp src/util/chaintype.cpp src/util/chaintype.h test/functional/feature_freely_startup.py test/functional/test_runner.py
+          git commit -m "FREELY: integrate chain selector and fail-closed regression tests"
+
+          git diff --binary "\${BASE_SHA}...\${SOURCE_SHA}" -- \
+            .github/workflows/freely-core-chain-tests.yml \
+            docs/FREELY-RPC-P2P-SAFETY-AUDIT.md \
+            > "\${RUNNER_TEMP}/freely-docs-workflow.patch"
+          git apply --index "\${RUNNER_TEMP}/freely-docs-workflow.patch"
+
+          python3 - <<'PY'
+          from pathlib import Path
+
+          workflow = Path(".github/workflows/freely-core-chain-tests.yml")
+          content = workflow.read_text()
+          old = "      - freely/core-chain-implementation\\n"
+          new = old + "      - freely/upstream-v32.1\\n"
+          if content.count(old) != 1:
+              raise SystemExit("Expected pull_request base-branch filter was not found exactly once")
+          content = content.replace(old, new, 1)
+          old = "            build-essential cmake python3 libboost-dev libevent-dev"
+          new = "            build-essential cmake python3 python3-zmq libboost-dev libevent-dev"
+          if content.count(old) != 1:
+              raise SystemExit("Expected dependency line was not found exactly once")
+          content = content.replace(old, new, 1)
+
+          old_step = """      - name: Run FREELY chain type, genesis, monetary and PoW suites
+        run: ctest --test-dir build --output-on-failure -R '^(chaintype_tests|freely_genesis_tests|validation_tests|pow_tests)$'
+"""
+          new_step = """      - name: Run FREELY chain type and genesis unit suites
+        run: |
+          ./build/bin/test_bitcoin --run_test=chaintype_tests --log_level=test_suite
+          ./build/bin/test_bitcoin --run_test=freely_genesis_tests --log_level=test_suite
+
+      - name: Run validation and PoW CTest suites
+        run: ctest --test-dir build --output-on-failure -R '^(validation_tests|pow_tests)$'
+"""
+          if content.count(old_step) != 1:
+              raise SystemExit("Expected unit-suite CTest step was not found exactly once")
+          workflow.write_text(content.replace(old_step, new_step, 1))
+
+          audit = Path("docs/FREELY-RPC-P2P-SAFETY-AUDIT.md")
+          lines = audit.read_text().splitlines()
+          replacements = [
+              (
+                  lambda line: line.startswith("- ") and "is registered by the chain selector" in line,
+                  "- The FREELY chain name is registered. The base-parameter factory returns the approved data-directory suffix and RPC port; the consensus-parameter factory deliberately throws until consensus/genesis and production network parameters are finalized. Normal node startup therefore remains fail-closed.",
+              ),
+              (
+                  lambda line: line.startswith("The selected chain name is used by the base-parameter/config selection path"),
+                  "The selected chain name is used by the base-parameter/config selection path to form a chain-specific data directory. FREELY base parameters return the dedicated data-directory suffix 'freely' and approved RPC port 49445. This makes the client/config identity available, but does not construct consensus parameters or permit a node to proceed: the FREELY consensus-parameter factory still throws. Keep normal node startup fail-closed until final network identity and consensus/genesis values are explicitly approved. Test that the FREELY data directory cannot resolve to Bitcoin mainnet, testnet, signet or regtest storage.",
+              ),
+              (
+                  lambda line: line.startswith("| Base and consensus factories fail closed |"),
+                  "| FREELY base identity returned; consensus factory fails closed | Implemented |",
+              ),
+              (
+                  lambda line: line.startswith("| FREELY production data directory |"),
+                  "| FREELY base data-directory suffix | Available ('freely'); node startup remains fail-closed |",
+              ),
+              (
+                  lambda line: line.startswith("- run ") and "chaintype_tests" in line and "pow_tests" in line,
+                  "- run chaintype_tests, freely_genesis_tests, validation_tests and pow_tests;",
+              ),
+              (
+                  lambda line: "The explicit FREELY cases in both chain factories throw." in line,
+                  "The FREELY base-parameter factory returns the approved data-directory suffix and RPC port. The explicit FREELY case in the consensus-parameter factory throws. This remains the decisive guard: FREELY cannot obtain consensus parameters and therefore cannot proceed to normal node initialization.",
+              ),
+              (
+                  lambda line: "includes freely in the accepted chain-name list, but the FREELY base-parameter factory throws" in line,
+                  "The chain-name list includes FREELY, and the base-parameter factory returns the approved data-directory suffix and RPC port 49445. GetNetworkForMagic() must continue not to identify FREELY until an approved unique message-start value is supplied. No FREELY DNS seeds or fixed seeds are configured in this implementation stage.",
+              ),
+          ]
+          for predicate, replacement in replacements:
+              matches = [i for i, line in enumerate(lines) if predicate(line)]
+              if len(matches) != 1:
+                  raise SystemExit(f"Expected exactly one audit line for correction; found {len(matches)}")
+              lines[matches[0]] = replacement
+          audit.write_text("\\n".join(lines) + "\\n")
+          PY
+
+          git add .github/workflows/freely-core-chain-tests.yml docs/FREELY-RPC-P2P-SAFETY-AUDIT.md
+          git commit -m "test: execute FREELY unit suites and correct safety audit"
+
+          git push origin "HEAD:refs/heads/\${NEW_BRANCH}"
+          echo "Created \${NEW_BRANCH} at $(git rev-parse HEAD)"
