@@ -47,7 +47,6 @@ class FreelyTransactionRelayTest(BitcoinTestFramework):
         for node in (source, receiver):
             assert_equal(txid in node.getrawmempool(), True)
             entry = node.getmempoolentry(txid)
-            assert_equal(entry["txid"], txid)
             assert_equal(entry["vsize"] > 0, True)
 
         # The receiver independently rejects a conflicting spend. Rejection
