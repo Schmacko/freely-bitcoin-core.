@@ -283,7 +283,7 @@ std::unique_ptr<const CChainParams> CreateChainParams(const ArgsManager& args, c
         return CChainParams::FreelyCandidate(true);
     }
     }
-    assert(false);
+    throw std::invalid_argument("Unknown chain type");
 }
 
 void SelectParams(const ChainType chain)
