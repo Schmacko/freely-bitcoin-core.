@@ -59,7 +59,7 @@ std::unique_ptr<CBaseChainParams> CreateBaseChainParams(const ChainType chain)
         // gated FREELY development modes in CreateChainParams.
         return std::make_unique<CBaseChainParams>("freely", 49445);
     }
-    assert(false);
+    throw std::invalid_argument("Unknown chain type");
 }
 
 void SelectBaseParams(const ChainType chain)
