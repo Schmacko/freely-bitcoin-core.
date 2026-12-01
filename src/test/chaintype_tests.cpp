@@ -87,6 +87,9 @@ BOOST_AUTO_TEST_CASE(freely_chain_selection_sets_base_but_requires_launch_author
     BOOST_CHECK_EQUAL(BaseParams().DataDir(), "freely");
     BOOST_CHECK_EQUAL(BaseParams().RPCPort(), 49445);
     BOOST_CHECK_THROW(SelectParams(ChainType::FREELY), std::runtime_error);
+    // Restore both global selectors so this test cannot affect later suites.
+    BOOST_CHECK_NO_THROW(SelectParams(ChainType::MAIN));
+    BOOST_CHECK_NO_THROW(SelectBaseParams(ChainType::MAIN));
 }
 
 BOOST_AUTO_TEST_CASE(freely_candidate_matches_reviewed_baseline_and_genesis_candidate)
