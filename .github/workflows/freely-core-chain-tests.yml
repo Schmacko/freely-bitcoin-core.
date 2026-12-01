@@ -6,6 +6,7 @@ on:
       - freely/m1-consensus
       - freely/core-chain-implementation
       - freely/genesis-and-network-code
+      - freely/upstream-v32.1
     paths:
       - "test/functional/feature_freely_startup.py"
       - "test/functional/test_runner.py"
