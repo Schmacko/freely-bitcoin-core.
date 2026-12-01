@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - freely/private-node-integration-20261124
+      - freely/private-network-integration-20261201
     paths:
       - "src/common/args.cpp"
       - "src/chainparams.cpp"
@@ -26,6 +27,7 @@ on:
   pull_request:
     branches:
       - freely/chainparams-reconciled-20261122
+      - freely/upstream-v32.1
     paths:
       - "src/common/args.cpp"
       - "src/chainparams.cpp"
