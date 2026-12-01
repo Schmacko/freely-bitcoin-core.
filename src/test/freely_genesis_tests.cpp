@@ -43,9 +43,11 @@ BOOST_AUTO_TEST_CASE(approved_genesis_coinbase_transaction_and_merkle_root)
     BOOST_CHECK_EQUAL(coinbase->GetHash().GetHex(),
                       "c28adb462751d49bfd4ab13451f8f2801634f28d333d1493e93b6077dd6cdfa1");
 
-    // Only the transaction vector contributes to this Merkle-root check.
-    // Header fields are intentionally not selected here.
     CBlock candidate;
+    candidate.nVersion = 1;
+    candidate.nTime = 1'794'960'000;
+    candidate.nBits = 0x1d00ffff;
+    candidate.hashPrevBlock.SetNull();
     candidate.vtx.push_back(coinbase);
 
     bool mutated{false};
