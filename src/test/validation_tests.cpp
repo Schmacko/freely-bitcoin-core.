@@ -75,6 +75,9 @@ BOOST_AUTO_TEST_CASE(freely_monetary_policy_test)
     // the test fails if the chain configuration drifts from the approved policy.
     const auto freely_params{CChainParams::FreelyCandidate()};
     const auto& consensus{freely_params->GetConsensus()};
+    BOOST_REQUIRE_EQUAL(freely_params->GenesisBlock().vtx.size(), 1U);
+    BOOST_REQUIRE_EQUAL(freely_params->GenesisBlock().vtx[0]->vout.size(), 1U);
+    BOOST_CHECK(freely_params->GenesisBlock().vtx[0]->vout[0].scriptPubKey.IsUnspendable());
 
     BOOST_CHECK_EQUAL(consensus.nSubsidyHalvingInterval, 210000);
     // Bind the candidate to the owner's approved production retarget schedule.
