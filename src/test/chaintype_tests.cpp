@@ -363,6 +363,8 @@ BOOST_AUTO_TEST_CASE(freely_chain_selection_sets_base_but_requires_launch_author
     BOOST_CHECK_EQUAL(BaseParams().DataDir(), "freely");
     BOOST_CHECK_EQUAL(BaseParams().RPCPort(), 49445);
     BOOST_CHECK_THROW(SelectParams(ChainType::FREELY), std::runtime_error);
+    // Restore the process-wide selectors after testing the fail-closed default.
+    BOOST_CHECK_NO_THROW(SelectParams(ChainType::MAIN));
 }
 
 BOOST_AUTO_TEST_CASE(freely_candidate_contains_approved_network_and_consensus_parameters)
