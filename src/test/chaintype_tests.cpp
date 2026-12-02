@@ -533,8 +533,10 @@ BOOST_AUTO_TEST_CASE(freely_monetary_schedule_uses_integer_halvings_and_stays_be
 
 BOOST_AUTO_TEST_CASE(freely_message_magic_maps_to_freely_chain_type)
 {
-    constexpr MessageStartChars freely_message_start{0xfa, 0xc3, 0xb7, 0xd1};
-    const auto network = GetNetworkForMagic(freely_message_start);
+    // Derive the tested magic from the candidate parameters so this test
+    // catches drift between CFreelyCandidateParams and GetNetworkForMagic.
+    const auto freely_params{CChainParams::FreelyCandidate()};
+    const auto network = GetNetworkForMagic(freely_params->MessageStart());
     BOOST_REQUIRE(network.has_value());
     BOOST_CHECK(*network == ChainType::FREELY);
 
