@@ -9,6 +9,7 @@ on:
       - freely/upstream-v32.1
     paths:
       - "test/functional/feature_freely_startup.py"
+      - "test/functional/feature_freely_tx_relay.py"
       - "test/functional/test_runner.py"
       - "src/bitcoin-cli.cpp"
       - "src/chainparams.cpp"
@@ -79,3 +80,6 @@ jobs:
 
       - name: Verify BIP94 timestamp-boundary protection
         run: python3 build/test/functional/test_runner.py --jobs=1 feature_bip94.py
+
+      - name: Verify peer transaction relay and RBF replacement
+        run: python3 build/test/functional/test_runner.py --jobs=1 feature_freely_tx_relay.py
