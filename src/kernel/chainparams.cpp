@@ -815,8 +815,9 @@ std::vector<int> CChainParams::GetAvailableSnapshotHeights() const
 
 std::optional<ChainType> GetNetworkForMagic(const MessageStartChars& message)
 {
-    // Owner-approved FREELY message magic. This identifies the chain only;
-    // normal chain selection remains fail-closed pending owner authorization.
+    // Candidate FREELY message magic for isolated development identification only.
+    // It is not final production network-identity approval; normal chain selection
+    // remains fail-closed pending explicit owner authorization.
     constexpr MessageStartChars freely_message_start{0xfa, 0xc3, 0xb7, 0xd1};
     if (std::ranges::equal(message, freely_message_start)) {
         return ChainType::FREELY;
