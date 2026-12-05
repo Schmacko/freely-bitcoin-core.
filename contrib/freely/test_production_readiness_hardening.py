@@ -83,6 +83,16 @@ class ProductionReadinessHardeningTests(unittest.TestCase):
         data["gates"][1]["evidence"]["workflow_url"] = "https://github.com/example/repo"
         self.assertTrue(any("canonical HTTPS GitHub Actions run URL" in error for error in validate(data)))
 
+    def test_github_actions_run_url_rejects_query_and_fragment(self):
+        for suffix in ("?redirect=1", "#step"):
+            with self.subTest(suffix=suffix):
+                data = passing_gate()
+                data["gates"][1]["evidence"]["workflow_url"] += suffix
+                self.assertTrue(any(
+                    "canonical HTTPS GitHub Actions run URL" in error
+                    for error in validate(data)
+                ))
+
     def test_final_gate_requires_independent_audit_and_launch_authorization(self):
         data = passing_gate("G8")
         gate = next(item for item in data["gates"] if item["id"] == "G8")
