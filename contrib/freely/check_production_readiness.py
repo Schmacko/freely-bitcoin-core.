@@ -55,6 +55,8 @@ def _is_github_actions_run_url(value: Any) -> bool:
             and parsed.port in (None, 443)
             and parsed.username is None
             and parsed.password is None
+            and not parsed.query
+            and not parsed.fragment
             and _GITHUB_RUN_PATH_RE.fullmatch(parsed.path) is not None
         )
     except ValueError:
