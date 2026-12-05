@@ -1,0 +1,36 @@
+name: FREELY production-readiness evidence validator
+
+on:
+  pull_request:
+    branches:
+      - master
+    paths:
+      - "contrib/freely/check_production_readiness.py"
+      - "contrib/freely/production-readiness.json"
+      - "contrib/freely/test_check_production_readiness.py"
+      - "contrib/freely/test_production_readiness_hardening.py"
+      - ".github/workflows/freely-production-readiness.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: freely-production-readiness-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  evidence-ledger:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Run production-evidence validator tests
+        run: python3 -m unittest discover -s contrib/freely -p 'test_*.py' -v
+      - name: Validate the default evidence ledger
+        run: python3 contrib/freely/check_production_readiness.py
