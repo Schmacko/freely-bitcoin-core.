@@ -51,7 +51,7 @@
       "name": "Complete exact-commit cross-platform build and test matrix",
       "status": "IN_PROGRESS",
       "evidence": null,
-      "activity": "Exact-head PR #35 production-ledger workflow and full CI were queued for commit 8ff753837ca60a3becd06dc1102996ecf6a3dff7."
+      "activity": "Exact-head full CI and dedicated evidence validation are tracked by the current PR #35 workflow runs; no complete CI pass is recorded yet."
     },
     {
       "id": "G7",
