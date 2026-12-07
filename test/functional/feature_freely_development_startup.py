@@ -158,7 +158,7 @@ class FreelyStartupFailClosedTest(BitcoinTestFramework):
         # network remains gated to development modes. Test-only activation
         # overrides must therefore remain unavailable in both modes.
         for mode_args in (offline_args, private_args):
-            for override in ("-testactivationheight=csv:1", "-vbparams=foo:0:1"):
+            for override in ("-testactivationheight=csv@1", "-vbparams=testdummy:0:1"):
                 node.assert_start_raises_init_error(
                     extra_args=mode_args + [override],
                     expected_msg="may not be used on production networks",
