@@ -6,9 +6,10 @@
     {
       "id": "G0",
       "name": "Owner-approved protocol, consensus parameters, and network identity",
-      "status": "NOT_STARTED",
+      "status": "IN_PROGRESS",
       "owner_approvals": false,
-      "evidence": null
+      "evidence": null,
+      "activity": "Started reconciliation of approved protocol facts against the current integration branch; final production identity decisions remain unapproved."
     },
     {
       "id": "G1",
@@ -19,20 +20,23 @@
     {
       "id": "G2",
       "name": "Consensus, monetary policy, proof-of-work, and retarget correctness",
-      "status": "NOT_STARTED",
-      "evidence": null
+      "status": "IN_PROGRESS",
+      "evidence": null,
+      "activity": "Started source review of integer retarget vectors and genesis coinbase/merkle regression tests; full independent audit remains open."
     },
     {
       "id": "G3",
       "name": "Genesis commitment, chain identity, and data-directory integrity",
-      "status": "NOT_STARTED",
-      "evidence": null
+      "status": "IN_PROGRESS",
+      "evidence": null,
+      "activity": "Started review of candidate genesis regression fixture and FREELY chain parameter/startup implementation; no candidate activated."
     },
     {
       "id": "G4",
       "name": "Wallet, node, RPC, P2P, recovery, and operational readiness",
-      "status": "NOT_STARTED",
-      "evidence": null
+      "status": "IN_PROGRESS",
+      "evidence": null,
+      "activity": "Started review of FREELY fail-closed startup and offline/loopback mode controls in chainparams."
     },
     {
       "id": "G5",
@@ -43,8 +47,9 @@
     {
       "id": "G6",
       "name": "Complete exact-commit cross-platform build and test matrix",
-      "status": "NOT_STARTED",
-      "evidence": null
+      "status": "IN_PROGRESS",
+      "evidence": null,
+      "activity": "Exact-head PR #35 production-ledger workflow and full CI were queued for commit 8ff753837ca60a3becd06dc1102996ecf6a3dff7."
     },
     {
       "id": "G7",
