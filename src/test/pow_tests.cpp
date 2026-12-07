@@ -12,6 +12,8 @@
 
 #include <boost/test/unit_test.hpp>
 
+#include <vector>
+
 BOOST_FIXTURE_TEST_SUITE(pow_tests, BasicTestingSetup)
 
 /* Test calculation of next difficulty target with no constraints applying */
@@ -208,6 +210,98 @@ BOOST_AUTO_TEST_CASE(ChainParams_TESTNET4_sanity)
 BOOST_AUTO_TEST_CASE(ChainParams_SIGNET_sanity)
 {
     sanity_check_chainparams(*m_node.args, ChainType::SIGNET);
+}
+
+BOOST_AUTO_TEST_CASE(freely_approved_pow_retarget_vectors)
+{
+    // Exercise the real approved FREELY parameter object rather than a
+    // hand-built copy that could drift away from production configuration.
+    const auto freely_params{CChainParams::FreelyCandidate()};
+    const auto& params{freely_params->GetConsensus()};
+    BOOST_CHECK_EQUAL(params.nPowTargetSpacing, 600);
+    BOOST_CHECK_EQUAL(params.nPowTargetTimespan, 1'209'600);
+    BOOST_CHECK_EQUAL(params.DifficultyAdjustmentInterval(), 2016);
+    BOOST_CHECK(!params.fPowAllowMinDifficultyBlocks);
+    BOOST_CHECK(params.enforce_BIP94);
+    BOOST_CHECK(!params.fPowNoRetargeting);
+
+    auto calculate = [&params](int64_t elapsed, uint32_t last_bits = 0x1c00ffff) {
+        // Model the completed interval [height 0, height 2015]. BIP94
+        // deliberately reads the first block's nBits, not the final block's.
+        std::vector<CBlockIndex> period(2016);
+        for (int i = 0; i < 2016; ++i) {
+            period[i].nHeight = i;
+            period[i].pprev = i == 0 ? nullptr : &period[i - 1];
+            period[i].nTime = 1'000'000;
+            period[i].nBits = i == 0 ? 0x1c00ffff : last_bits;
+        }
+        period.back().nTime = 1'000'000 + elapsed;
+        CBlockHeader candidate;
+        return GetNextWorkRequired(&period.back(), &candidate, params);
+    };
+
+    // These vectors use the actual approved FREELY powLimit and the exact
+    // production 2016-block / 1,209,600-second adjustment parameters.
+    BOOST_CHECK_EQUAL(calculate(302'399), 0x1b3fffc0U);
+    BOOST_CHECK_EQUAL(calculate(302'400), 0x1b3fffc0U);
+    BOOST_CHECK_EQUAL(calculate(1'209'600), 0x1c00ffffU);
+    BOOST_CHECK_EQUAL(calculate(4'838'400), 0x1c03fffcU);
+    BOOST_CHECK_EQUAL(calculate(4'838'401), 0x1c03fffcU);
+}
+
+BOOST_AUTO_TEST_CASE(freely_retargets_only_at_exact_adjustment_boundaries)
+{
+    const auto freely_params{CChainParams::FreelyCandidate()};
+    const auto& params{freely_params->GetConsensus()};
+
+    // Build one complete period plus its following block. The first block
+    // carries the BIP94 period target; later blocks carry a harder target.
+    std::vector<CBlockIndex> chain(2017);
+    for (int i = 0; i < static_cast<int>(chain.size()); ++i) {
+        chain[i].nHeight = i;
+        chain[i].pprev = i == 0 ? nullptr : &chain[i - 1];
+        chain[i].nTime = 1'000'000 + i * params.nPowTargetSpacing;
+        chain[i].nBits = i == 0 ? 0x1c00ffff : 0x1b3fffc0;
+    }
+
+    // Give the completed period exactly its target elapsed time so the
+    // boundary assertion isolates height scheduling from retarget arithmetic.
+    chain[2015].nTime = chain[0].nTime + params.nPowTargetTimespan;
+    chain[2016].nTime = chain[2015].nTime + params.nPowTargetSpacing;
+
+    CBlockHeader candidate;
+    // Candidate height 2015 is not an adjustment boundary.
+    BOOST_CHECK_EQUAL(GetNextWorkRequired(&chain[2014], &candidate, params), chain[2014].nBits);
+
+    // Candidate height 2016 is the boundary and uses the first block's
+    // period target under BIP94, as covered by the dedicated vector test.
+    BOOST_CHECK_EQUAL(GetNextWorkRequired(&chain[2015], &candidate, params), 0x1c00ffffU);
+
+    // Candidate height 2017 is immediately after the boundary and must keep
+    // the previous block's target rather than retargeting a second time.
+    BOOST_CHECK_EQUAL(GetNextWorkRequired(&chain[2016], &candidate, params), chain[2016].nBits);
+}
+
+BOOST_AUTO_TEST_CASE(freely_bip94_preserves_first_block_period_target)
+{
+    // Simulate a last block that has a harder target than the first block.
+    // BIP94 must base the retarget on the first block's target. Use FREELY's
+    // actual approved parameters so this regression guards the integrated chain.
+    const auto freely_params{CChainParams::FreelyCandidate()};
+    const auto& params{freely_params->GetConsensus()};
+    const auto with_bip94 = [&params] {
+        std::vector<CBlockIndex> period(2016);
+        for (int i = 0; i < 2016; ++i) {
+            period[i].nHeight = i;
+            period[i].pprev = i == 0 ? nullptr : &period[i - 1];
+            period[i].nTime = 1'000'000;
+            period[i].nBits = i == 0 ? 0x1c00ffff : 0x1b3fffc0;
+        }
+        period.back().nTime = 1'000'000 + 4'838'400;
+        CBlockHeader candidate;
+        return GetNextWorkRequired(&period.back(), &candidate, params);
+    };
+    BOOST_CHECK_EQUAL(with_bip94(), 0x1c03fffcU);
 }
 
 BOOST_AUTO_TEST_SUITE_END()
