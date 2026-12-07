@@ -3,6 +3,7 @@ name: FREELY private-node security tests
 on:
   push:
     branches:
+      - freely/upstream-v32.1
       - freely/private-node-integration-20261124
       - freely/private-network-integration-20261201
     paths:
