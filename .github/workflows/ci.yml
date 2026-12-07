@@ -599,6 +599,22 @@ jobs:
 
       - *CHECKOUT
 
+      # The 32-bit ARM job cross-compiles armhf binaries inside an arm64
+      # container. Hosted arm64 kernels may not provide AArch32 userspace
+      # compatibility, so register QEMU before Docker starts the test
+      # container. The binfmt_misc F flag keeps the static emulator available
+      # inside the container.
+      - name: Enable 32-bit ARM execution
+        if: ${{ matrix.name == '32 bit ARM' }}
+        run: |
+          sudo apt-get update
+          sudo apt-get install --no-install-recommends -y qemu-user-static binfmt-support
+          sudo update-binfmts --enable qemu-arm
+          test -x /usr/bin/qemu-arm-static
+          test -r /proc/sys/fs/binfmt_misc/qemu-arm
+          grep -q '^enabled' /proc/sys/fs/binfmt_misc/qemu-arm
+          grep -q 'flags:.*F' /proc/sys/fs/binfmt_misc/qemu-arm
+
       - name: Configure environment
         uses: ./.github/actions/configure-environment
 
