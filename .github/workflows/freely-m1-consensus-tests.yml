@@ -1,6 +1,13 @@
 name: FREELY M1 consensus tests
 
 on:
+  push:
+    branches:
+      - freely/upstream-v32.1
+    paths:
+      - "src/**"
+      - "CMakeLists.txt"
+      - ".github/workflows/freely-m1-consensus-tests.yml"
   pull_request:
     branches:
       - freely/upstream-v32.1
