@@ -14,8 +14,9 @@
     {
       "id": "G1",
       "name": "Reproducible source, toolchain, and build provenance",
-      "status": "NOT_STARTED",
-      "evidence": null
+      "status": "IN_PROGRESS",
+      "evidence": null,
+      "activity": "Defined build provenance and two-independent-build acceptance criteria; no reproducible FREELY release build has yet been evidenced."
     },
     {
       "id": "G2",
@@ -41,8 +42,9 @@
     {
       "id": "G5",
       "name": "Security review, attack-surface controls, and remediation",
-      "status": "NOT_STARTED",
-      "evidence": null
+      "status": "IN_PROGRESS",
+      "evidence": null,
+      "activity": "Created initial threat model and independent-review checklist; no independent security audit or sign-off has occurred."
     },
     {
       "id": "G6",
