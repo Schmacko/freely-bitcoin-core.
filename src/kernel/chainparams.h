@@ -198,9 +198,9 @@ protected:
     std::vector<unsigned char> base58Prefixes[MAX_BASE58_TYPES];
     std::string bech32_hrp;
     ChainType m_chain_type;
-    // True for mainnet-like chains whose consensus rules must reject test-only overrides.
-    // FREELY's candidate uses production-style PoW/consensus rules, but this flag does not
-    // authorize production network activation; startup remains explicitly development-gated.
+    // True only for networks exclusively intended for testing.
+    // FREELY's candidate is production-classified (m_is_production_chain) even while
+    // startup remains development-gated; it is not a test chain.
     bool m_is_test_chain{false};
     // Set explicitly for production networks so test-only startup overrides stay disabled.
     bool m_is_production_chain{false};
