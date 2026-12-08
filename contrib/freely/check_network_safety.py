@@ -2,9 +2,10 @@
 """Validate the FREELY network-identity and consensus-parameter manifest.
 
 This is a preflight validator, not a replacement for Core's startup checks.
-It verifies the owner-approved network and consensus baseline and independently
-recomputes the candidate genesis coinbase, Merkle root, header hash and proof of work.
-The derived nonce/hash remain candidate-only pending explicit owner approval.
+It pins the current candidate network, address and genesis fixture without treating
+those identity or proof-of-work values as owner-approved. It also checks the separately
+approved protocol rules and independently recomputes the candidate genesis coinbase,
+Merkle root, header hash and proof of work. Candidate identity remains pending approval.
 It does not certify production readiness or authorize network activation.
 """
 from __future__ import annotations
@@ -39,10 +40,10 @@ ALL_BITCOIN_BASE58_PREFIXES = set().union(*BITCOIN_BASE58_PREFIXES.values())
 ALL_BITCOIN_EXTENDED_KEY_PREFIXES = set().union(*BITCOIN_EXTENDED_KEY_PREFIXES.values())
 BITCOIN_GENESIS_HASH = "000000000019d6689c085ae165831e934ff763ae46a2a6c172b3f1b60a8ce26f"
 
-# Owner-approved values from docs/FREELY-APPROVED-PROTOCOL-PARAMETERS.md.
-# The derived genesis candidate is pinned separately after independent
-# coinbase, Merkle-root, header-serialization and proof-of-work reproduction.
-APPROVED_VALUES = {
+# Pinned candidate fixtures. Network magic, ports, address prefixes, genesis
+# identity and powLimit remain unapproved. Approved protocol rules are checked
+# separately below; matching this fixture does not grant production approval.
+PINNED_CANDIDATE_VALUES = {
     "network": {
         "message_start": "fac3b7d1",
         "p2p_port": 49444,
@@ -100,13 +101,13 @@ APPROVED_VALUES = {
 }
 
 
-def matches_approved(actual: Any, expected: Any) -> bool:
+def matches_candidate(actual: Any, expected: Any) -> bool:
     """Compare JSON values without Python's bool/int equality ambiguity."""
     if isinstance(expected, dict):
         return (
             isinstance(actual, dict)
             and set(actual) == set(expected)
-            and all(matches_approved(actual[key], value) for key, value in expected.items())
+            and all(matches_candidate(actual[key], value) for key, value in expected.items())
         )
     return type(actual) is type(expected) and actual == expected
 
@@ -120,11 +121,13 @@ DERIVED_GENESIS = {
 }
 
 REQUIRED_PATHS = (
+    "network.identity_status",
     "network.message_start",
     "network.p2p_port",
     "network.rpc_port",
     "network.data_directory",
     "network.config_section",
+    "address.identity_status",
     "address.base58_public_key_prefix",
     "address.base58_script_prefix",
     "address.base58_secret_key_prefix",
@@ -251,7 +254,7 @@ def verify_derived_genesis(genesis: dict[str, Any]) -> list[str]:
             errors.append("genesis.hash does not match the serialized FREELY candidate genesis header")
         target = decode_compact_target(int(genesis["n_bits"], 16))
         if target is not None and int.from_bytes(digest, "little") > target:
-            errors.append("genesis.hash does not satisfy the approved genesis.n_bits proof-of-work target")
+            errors.append("genesis.hash does not satisfy the candidate genesis.n_bits proof-of-work target")
     except (OverflowError, ValueError, struct.error):
         errors.append("genesis coinbase or header fields cannot be serialized safely")
     return errors
@@ -284,16 +287,20 @@ def validate(data: dict[str, Any]) -> list[str]:
     genesis = sections["genesis"]
     consensus = sections["consensus"]
 
+    if network.get("identity_status") != CANDIDATE_IDENTITY_STATUS:
+        errors.append("network.identity_status must remain candidate_pending_owner_approval until the owner explicitly approves production network identity")
+    if address.get("identity_status") != CANDIDATE_IDENTITY_STATUS:
+        errors.append("address.identity_status must remain candidate_pending_owner_approval until the owner explicitly approves production address identity")
     if genesis.get("commitment_status") != CANDIDATE_GENESIS_STATUS:
         errors.append("genesis.commitment_status must remain candidate_pending_owner_approval until the owner explicitly approves the final production nonce/hash")
 
-    for section, expected_values in APPROVED_VALUES.items():
+    for section, expected_values in PINNED_CANDIDATE_VALUES.items():
         for field, expected in expected_values.items():
-            if not matches_approved(sections[section].get(field), expected):
-                errors.append(f"{section}.{field} differs from the owner-approved protocol parameter baseline")
+            if not matches_candidate(sections[section].get(field), expected):
+                errors.append(f"{section}.{field} differs from the pinned candidate fixture (not owner approval)")
 
     for field, expected in DERIVED_GENESIS.items():
-        if not matches_approved(genesis.get(field), expected):
+        if not matches_candidate(genesis.get(field), expected):
             errors.append(f"genesis.{field} differs from the independently reproduced FREELY genesis candidate")
     errors.extend(verify_derived_genesis(genesis))
 
