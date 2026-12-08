@@ -5,6 +5,7 @@
     "ticker": "FLY"
   },
   "network": {
+    "identity_status": "candidate_pending_owner_approval",
     "message_start": "fac3b7d1",
     "p2p_port": 49444,
     "rpc_port": 49445,
@@ -12,6 +13,7 @@
     "config_section": "freely"
   },
   "address": {
+    "identity_status": "candidate_pending_owner_approval",
     "base58_public_key_prefix": 55,
     "base58_script_prefix": 117,
     "base58_secret_key_prefix": 183,
