@@ -10,7 +10,7 @@ MANIFEST = json.loads(Path(__file__).with_name("network-safety.json").read_text(
 
 
 def complete_fixture():
-    # Use the pinned, independently reproduced genesis candidate and approved policy.
+    # Use the pinned candidate identity/genesis fixture and approved protocol rules.
     return copy.deepcopy(MANIFEST)
 
 
@@ -22,6 +22,8 @@ class NetworkSafetyTests(unittest.TestCase):
 
     def test_candidate_genesis_commitment_is_pinned_and_reproducible(self):
         self.assertEqual(validate(MANIFEST), [])
+        self.assertEqual(MANIFEST["network"]["identity_status"], "candidate_pending_owner_approval")
+        self.assertEqual(MANIFEST["address"]["identity_status"], "candidate_pending_owner_approval")
         self.assertEqual(MANIFEST["genesis"]["commitment_status"], "candidate_pending_owner_approval")
         self.assertEqual(MANIFEST["network"]["message_start"], "fac3b7d1")
         self.assertEqual(MANIFEST["network"]["p2p_port"], 49444)
@@ -35,6 +37,14 @@ class NetworkSafetyTests(unittest.TestCase):
         self.assertEqual(MANIFEST["genesis"]["pow_limit"], "0x00000000ffffffffffffffffffffffffffffffffffffffffffffffffffffffff")
         self.assertIs(MANIFEST["genesis"]["coinbase_spendable"], False)
         self.assertIs(MANIFEST["consensus"]["bip94_enabled"], True)
+
+    def test_rejects_unapproved_network_address_and_genesis_identity_status(self):
+        for section, field in (("network", "identity_status"), ("address", "identity_status"), ("genesis", "commitment_status")):
+            for status in ("approved", "production", None):
+                with self.subTest(section=section, status=status):
+                    data = complete_fixture()
+                    data[section][field] = status
+                    self.assertTrue(any("must remain candidate_pending_owner_approval" in item for item in validate(data)))
 
     def test_rejects_unapproved_genesis_commitment_status(self):
         for status in ("final_approved", "production", None):
@@ -65,7 +75,7 @@ class NetworkSafetyTests(unittest.TestCase):
         self.assertTrue(any("consensus.bip94_enabled is unset" in item for item in errors))
 
 
-    def test_rejects_mutation_of_owner_approved_parameter_values(self):
+    def test_rejects_mutation_of_pinned_candidate_values(self):
         mutations = (
             ("network", "message_start", "deadbeef"),
             ("network", "p2p_port", 49446),
@@ -87,7 +97,7 @@ class NetworkSafetyTests(unittest.TestCase):
                 data = complete_fixture()
                 data[section][field] = value
                 self.assertTrue(
-                    any("owner-approved protocol parameter baseline" in item for item in validate(data)),
+                    any("pinned candidate fixture (not owner approval)" in item for item in validate(data)),
                     f"{section}.{field} mutation unexpectedly passed",
                 )
 
