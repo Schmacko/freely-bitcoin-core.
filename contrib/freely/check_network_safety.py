@@ -112,7 +112,8 @@ def matches_candidate(actual: Any, expected: Any) -> bool:
     return type(actual) is type(expected) and actual == expected
 
 
-CANDIDATE_GENESIS_STATUS = "candidate_pending_owner_approval"
+CANDIDATE_IDENTITY_STATUS = "candidate_pending_owner_approval"
+CANDIDATE_GENESIS_STATUS = CANDIDATE_IDENTITY_STATUS
 
 DERIVED_GENESIS = {
     "hash": "0000000000e43054a010a58bde94ce509904f40f697fb874eedd426755cc2f78",
