@@ -200,6 +200,29 @@ if [[ "$CI_OS_NAME" == "macos" && "${GOAL}" = "install deploy" ]]; then
   fi
 fi
 
+if [[ "${HOST}" == "arm-linux-gnueabihf" && "$RUN_UNIT_TESTS" == "true" ]]; then
+  echo "=== ARM32 runtime diagnostics ==="
+  echo "Kernel architecture: $(uname -m)"
+  echo "Userspace word size: $(getconf LONG_BIT)"
+  echo "ARMHF libc package:"
+  dpkg-query -W -f='${Status} ${Version}\n' libc6:armhf || true
+  echo "ARMHF dynamic loader candidates:"
+  ls -l /lib/ld-linux-armhf.so.3 /lib/arm-linux-gnueabihf/ld-linux-armhf.so.3 2>&1 || true
+  for executable in \
+    "${BASE_BUILD_DIR}/src/univalue/unitester" \
+    "${BASE_BUILD_DIR}/src/univalue/object" \
+    "${BASE_BUILD_DIR}/src/ipc/libmultiprocess/test/mptest" \
+    "${BASE_BUILD_DIR}/src/secp256k1/bin/noverify_tests"; do
+    echo "--- ${executable} ---"
+    ls -l "${executable}" || true
+    od -An -tx1 -N4 "${executable}" || true
+    readelf -h "${executable}" 2>&1 | grep -E 'Class:|Data:|Machine:' || true
+    readelf -l "${executable}" 2>&1 | grep -i interpreter || true
+    ldd "${executable}" 2>&1 || true
+  done
+  echo "=== End ARM32 runtime diagnostics ==="
+fi
+
 if [ "$RUN_UNIT_TESTS" = "true" ]; then
   DIR_UNIT_TEST_DATA="${DIR_UNIT_TEST_DATA}" \
   LD_LIBRARY_PATH="${DEPENDS_DIR}/${HOST}/lib" \
