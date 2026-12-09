@@ -599,6 +599,22 @@ jobs:
 
       - *CHECKOUT
 
+      # The armhf job runs inside an arm64 host/container. Register the
+      # ARM user emulator on the host before Docker starts so the binfmt
+      # handler is inherited by the test container.
+      - name: Enable 32-bit ARM execution
+        if: ${{ matrix.name == '32 bit ARM' }}
+        uses: docker/setup-qemu-action@v3
+        with:
+          platforms: arm
+
+      - name: Verify 32-bit ARM binfmt registration
+        if: ${{ matrix.name == '32 bit ARM' }}
+        run: |
+          test -r /proc/sys/fs/binfmt_misc/qemu-arm
+          grep -q '^enabled' /proc/sys/fs/binfmt_misc/qemu-arm
+          grep -q 'flags:.*F' /proc/sys/fs/binfmt_misc/qemu-arm
+
       - name: Configure environment
         uses: ./.github/actions/configure-environment
 

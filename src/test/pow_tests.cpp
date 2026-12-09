@@ -4,6 +4,7 @@
 
 #include <chain.h>
 #include <chainparams.h>
+#include <arith_uint256.h>
 #include <pow.h>
 #include <test/util/random.h>
 #include <test/util/common.h>
@@ -212,10 +213,10 @@ BOOST_AUTO_TEST_CASE(ChainParams_SIGNET_sanity)
     sanity_check_chainparams(*m_node.args, ChainType::SIGNET);
 }
 
-BOOST_AUTO_TEST_CASE(freely_approved_pow_retarget_vectors)
+BOOST_AUTO_TEST_CASE(freely_candidate_pow_retarget_vectors)
 {
-    // Exercise the real approved FREELY parameter object rather than a
-    // hand-built copy that could drift away from production configuration.
+    // Exercise the real FREELY candidate parameter object rather than a
+    // hand-built copy that could drift away from the offline configuration.
     const auto freely_params{CChainParams::FreelyCandidate()};
     const auto& params{freely_params->GetConsensus()};
     BOOST_CHECK_EQUAL(params.nPowTargetSpacing, 600);
@@ -240,13 +241,45 @@ BOOST_AUTO_TEST_CASE(freely_approved_pow_retarget_vectors)
         return GetNextWorkRequired(&period.back(), &candidate, params);
     };
 
-    // These vectors use the actual approved FREELY powLimit and the exact
-    // production 2016-block / 1,209,600-second adjustment parameters.
+    // These vectors use the current candidate FREELY powLimit and the agreed
+    // 2016-block / 1,209,600-second adjustment interval. The powLimit remains
+    // a candidate and is not approved for production activation.
     BOOST_CHECK_EQUAL(calculate(302'399), 0x1b3fffc0U);
     BOOST_CHECK_EQUAL(calculate(302'400), 0x1b3fffc0U);
     BOOST_CHECK_EQUAL(calculate(1'209'600), 0x1c00ffffU);
     BOOST_CHECK_EQUAL(calculate(4'838'400), 0x1c03fffcU);
     BOOST_CHECK_EQUAL(calculate(4'838'401), 0x1c03fffcU);
+}
+
+BOOST_AUTO_TEST_CASE(freely_candidate_genesis_target_matches_effective_pow_limit)
+{
+    const auto freely_params{CChainParams::FreelyCandidate()};
+    const auto& params{freely_params->GetConsensus()};
+    const auto genesis_bits{freely_params->GenesisBlock().nBits};
+
+    // Candidate-only invariant: the current powLimit's compact encoding is
+    // the candidate genesis target. Consequently, no easier compact target
+    // can be produced by retargeting. This is not production approval; the
+    // initial difficulty and powLimit still require an explicit final decision.
+    BOOST_CHECK_EQUAL(genesis_bits, 0x1d00ffffU);
+    BOOST_CHECK_EQUAL(UintToArith256(params.powLimit).GetCompact(), genesis_bits);
+
+    auto calculate = [&params, genesis_bits](int64_t elapsed) {
+        std::vector<CBlockIndex> period(2016);
+        for (int i = 0; i < 2016; ++i) {
+            period[i].nHeight = i;
+            period[i].pprev = i == 0 ? nullptr : &period[i - 1];
+            period[i].nTime = 1'000'000;
+            period[i].nBits = genesis_bits;
+        }
+        period.back().nTime = 1'000'000 + elapsed;
+        CBlockHeader candidate;
+        return GetNextWorkRequired(&period.back(), &candidate, params);
+    };
+
+    BOOST_CHECK_EQUAL(calculate(302'400), 0x1c3fffc0U);
+    BOOST_CHECK_EQUAL(calculate(1'209'600), genesis_bits);
+    BOOST_CHECK_EQUAL(calculate(4'838'400), genesis_bits);
 }
 
 BOOST_AUTO_TEST_CASE(freely_retargets_only_at_exact_adjustment_boundaries)
@@ -286,7 +319,7 @@ BOOST_AUTO_TEST_CASE(freely_bip94_preserves_first_block_period_target)
 {
     // Simulate a last block that has a harder target than the first block.
     // BIP94 must base the retarget on the first block's target. Use FREELY's
-    // actual approved parameters so this regression guards the integrated chain.
+    // current candidate parameters so this regression guards the offline chain.
     const auto freely_params{CChainParams::FreelyCandidate()};
     const auto& params{freely_params->GetConsensus()};
     const auto with_bip94 = [&params] {
