@@ -4,9 +4,10 @@
 # file COPYING or http://www.opensource.org/licenses/mit-license.php.
 """Exercise peer transaction relay and mempool replacement.
 
-FREELY deliberately keeps its production proof-of-work target in private
-network mode, so this test uses regtest to create spendable test UTXOs without
-changing FREELY consensus parameters. The transaction relay and mempool
+FREELY's current proof-of-work settings are candidate parameters used only
+in explicitly gated development modes; they are not production-approved.
+This test uses regtest to create spendable test UTXOs without changing those
+FREELY candidate consensus parameters. The transaction relay and mempool
 validation implementation is inherited from Bitcoin Core; FREELY's separate
 loopback-mode tests cover the chain-specific peer boundary.
 """

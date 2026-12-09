@@ -71,7 +71,7 @@ class FreelyLoopbackNetworkTest(BitcoinTestFramework):
         # Verify both nodes selected the exact candidate genesis and that the
         # only connected peer is a literal IPv4 loopback address. This test
         # deliberately does not mine: FREELY retains its production proof-of-
-        # work target, unlike regtest's instant-mining target.
+        # work candidate, which is not approved for production activation.
         for node in self.nodes:
             chain_info = node.getblockchaininfo()
             assert_equal(chain_info["chain"], "freely")
