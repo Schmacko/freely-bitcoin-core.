@@ -191,8 +191,10 @@ std::unique_ptr<const CChainParams> CreateChainParams(const ArgsManager& args, c
             // Public P2P is deliberately opt-in. The current network has no
             // trusted DNS/fixed seeds, so operators must supply a bootstrap peer.
             const auto connect_args{args.GetArgs("-connect")};
-            const bool has_connect_peer{!connect_args.empty() &&
-                !(connect_args.size() == 1 && connect_args.front() == "0")};
+            if (std::find(connect_args.begin(), connect_args.end(), "0") != connect_args.end()) {
+                throw std::runtime_error("FREELY public mode does not permit -connect=0 because it disables outbound bootstrap connections.");
+            }
+            const bool has_connect_peer{!connect_args.empty()};
             if (args.GetArgs("-addnode").empty() && args.GetArgs("-seednode").empty() && !has_connect_peer) {
                 throw std::runtime_error("FREELY public mode requires at least one -addnode, -seednode or nonzero -connect bootstrap peer.");
             }
