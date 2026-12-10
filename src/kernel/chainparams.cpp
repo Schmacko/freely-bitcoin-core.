@@ -814,7 +814,7 @@ std::vector<int> CChainParams::GetAvailableSnapshotHeights() const
 
 std::optional<ChainType> GetNetworkForMagic(const MessageStartChars& message)
 {
-    // Frozen FREELY production message magic. Normal chain selection remains gated by explicit owner authorization.
+    // Frozen FREELY production message magic; public networking requires an explicit startup mode.
     constexpr MessageStartChars freely_message_start{0xfa, 0xc3, 0xb7, 0xd1};
     if (std::ranges::equal(message, freely_message_start)) {
         return ChainType::FREELY;
