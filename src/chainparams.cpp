@@ -15,6 +15,7 @@
 #include <util/strencodings.h>
 #include <util/string.h>
 
+#include <algorithm>
 #include <cassert>
 #include <cstdint>
 #include <limits>
