@@ -585,17 +585,16 @@ public:
 };
 
 /**
- * Reviewed FREELY baseline with a deterministic genesis candidate for offline
- * validation and regression tests. The derived nonce/hash are not approved as
- * final production identity. Normal chain selection remains fail-closed until
- * the owner separately authorizes production network activation.
+ * Frozen FREELY chain parameters. Public P2P remains disabled unless the
+ * operator explicitly selects the production startup mode.
  */
 class CFreelyCandidateParams final : public CChainParams
 {
 public:
-    explicit CFreelyCandidateParams(bool allow_loopback_peers)
+    explicit CFreelyCandidateParams(bool allow_loopback_peers, bool allow_public_peers)
     {
         m_allows_loopback_peers = allow_loopback_peers;
+        m_allows_public_peers = allow_public_peers;
         m_chain_type = ChainType::FREELY;
         m_is_production_chain = true;
         consensus.signet_blocks = false;
@@ -637,7 +636,7 @@ public:
             "FREELY FLY genesis 2026-11-18",
             genesis_output_script,
             1'794'960'000,
-            2238688522, // Candidate nonce only; not final production identity approval.
+            2238688522, // Owner-approved permanent FREELY production genesis nonce.
             0x1d00ffff,
             1,
             50 * COIN);
@@ -797,9 +796,9 @@ std::unique_ptr<const CChainParams> CChainParams::TestNet4(const TestNetOptions&
     return std::make_unique<const CTestNet4Params>(options);
 }
 
-std::unique_ptr<const CChainParams> CChainParams::FreelyCandidate(bool allow_loopback_peers)
+std::unique_ptr<const CChainParams> CChainParams::FreelyCandidate(bool allow_loopback_peers, bool allow_public_peers)
 {
-    return std::make_unique<const CFreelyCandidateParams>(allow_loopback_peers);
+    return std::make_unique<const CFreelyCandidateParams>(allow_loopback_peers, allow_public_peers);
 }
 
 std::vector<int> CChainParams::GetAvailableSnapshotHeights() const
@@ -815,9 +814,7 @@ std::vector<int> CChainParams::GetAvailableSnapshotHeights() const
 
 std::optional<ChainType> GetNetworkForMagic(const MessageStartChars& message)
 {
-    // Candidate FREELY message magic for isolated development identification only.
-    // It is not final production network-identity approval; normal chain selection
-    // remains fail-closed pending explicit owner authorization.
+    // Frozen FREELY production message magic. Normal chain selection remains gated by explicit owner authorization.
     constexpr MessageStartChars freely_message_start{0xfa, 0xc3, 0xb7, 0xd1};
     if (std::ranges::equal(message, freely_message_start)) {
         return ChainType::FREELY;
