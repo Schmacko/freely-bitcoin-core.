@@ -112,6 +112,12 @@ BOOST_AUTO_TEST_CASE(freely_public_main_mode_requires_explicit_bootstrap_and_loc
     no_bootstrap_args.ForceSetArg("-freelymain", "1");
     BOOST_CHECK_THROW(CreateChainParams(no_bootstrap_args, ChainType::FREELY), std::runtime_error);
 
+    ArgsManager disabled_outbound_args;
+    disabled_outbound_args.ForceSetArg("-freelymain", "1");
+    disabled_outbound_args.ForceSetArg("-addnode", "198.51.100.10:49444");
+    disabled_outbound_args.ForceSetArg("-connect", "0");
+    BOOST_CHECK_THROW(CreateChainParams(disabled_outbound_args, ChainType::FREELY), std::runtime_error);
+
     ArgsManager remote_rpc_args;
     remote_rpc_args.ForceSetArg("-freelymain", "1");
     remote_rpc_args.ForceSetArg("-addnode", "198.51.100.10:49444");
