@@ -181,8 +181,36 @@ std::unique_ptr<const CChainParams> CreateChainParams(const ArgsManager& args, c
     case ChainType::FREELY: {
         const bool offline_dev{args.GetBoolArg("-freelydev", false)};
         const bool loopback_private{args.GetBoolArg("-freelyprivate", false)};
-        if (offline_dev == loopback_private) {
-            throw std::runtime_error("FREELY startup requires exactly one of -freelydev=1 or -freelyprivate=1.");
+        const bool public_main{args.GetBoolArg("-freelymain", false)};
+        const int selected_modes{int{offline_dev} + int{loopback_private} + int{public_main}};
+        if (selected_modes != 1) {
+            throw std::runtime_error("FREELY startup requires exactly one of -freelydev=1, -freelyprivate=1 or -freelymain=1.");
+        }
+
+        if (public_main) {
+            // Public P2P is deliberately opt-in. The current network has no
+            // trusted DNS/fixed seeds, so operators must supply a bootstrap peer.
+            const auto connect_args{args.GetArgs("-connect")};
+            const bool has_connect_peer{!connect_args.empty() &&
+                !(connect_args.size() == 1 && connect_args.front() == "0")};
+            if (args.GetArgs("-addnode").empty() && args.GetArgs("-seednode").empty() && !has_connect_peer) {
+                throw std::runtime_error("FREELY public mode requires at least one -addnode, -seednode or nonzero -connect bootstrap peer.");
+            }
+            if (!args.GetBoolArg("-listen", true)) {
+                throw std::runtime_error("FREELY public mode requires P2P listening to remain enabled.");
+            }
+            if (!args.GetArgs("-rpcbind").empty() || !args.GetArgs("-rpcallowip").empty()) {
+                throw std::runtime_error("FREELY public mode requires default loopback-only RPC binding; remote RPC is not supported.");
+            }
+            if (!args.GetArgs("-whitebind").empty() ||
+                !args.GetArgs("-zmqpubhashblock").empty() ||
+                !args.GetArgs("-zmqpubhashtx").empty() ||
+                !args.GetArgs("-zmqpubrawblock").empty() ||
+                !args.GetArgs("-zmqpubrawtx").empty() ||
+                !args.GetArgs("-zmqpubsequence").empty()) {
+                throw std::runtime_error("FREELY public mode does not permit whitebind or ZMQ publish endpoints.");
+            }
+            return CChainParams::FreelyCandidate(false, true);
         }
 
         if (offline_dev) {
