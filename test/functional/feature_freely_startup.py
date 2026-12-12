@@ -10,6 +10,8 @@ from test_framework.test_node import ErrorMatch
 class FreelyStartupFailClosedTest(BitcoinTestFramework):
     def set_test_params(self):
         self.num_nodes = 1
+        # Match TestNode's cookie lookup to the FREELY chain selected at startup.
+        self.chain = "freely"
         self.setup_clean_chain = True
 
     def run_test(self):
