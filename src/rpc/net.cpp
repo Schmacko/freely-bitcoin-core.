@@ -377,7 +377,7 @@ static RPCMethod addnode()
 
     // FREELY development modes must retain their network boundary after
     // startup as well. The RPC cannot be used to bypass the command-line gate.
-    if (command != "remove" && Params().GetChainType() == ChainType::FREELY) {
+    if (command != "remove" && Params().GetChainType() == ChainType::FREELY && !Params().AllowsPublicPeers()) {
         if (!Params().AllowsLoopbackPeers()) {
             throw JSONRPCError(RPC_INVALID_PARAMETER, "FREELY offline mode does not permit peer connections.");
         }

@@ -37,7 +37,7 @@ class FreelyStartupFailClosedTest(BitcoinTestFramework):
         # this test must catch the regression before P2P initialization.
         node.assert_start_raises_init_error(
             extra_args=[],
-            expected_msg="FREELY startup requires exactly one of -freelydev=1 or -freelyprivate=1.",
+            expected_msg="FREELY startup requires exactly one of -freelydev=1, -freelyprivate=1 or -freelymain=1.",
             match=ErrorMatch.PARTIAL_REGEX,
         )
 
@@ -45,7 +45,7 @@ class FreelyStartupFailClosedTest(BitcoinTestFramework):
         # when an operator accidentally enables both at once.
         node.assert_start_raises_init_error(
             extra_args=["-freelydev=1", "-freelyprivate=1"],
-            expected_msg="FREELY startup requires exactly one of -freelydev=1 or -freelyprivate=1.",
+            expected_msg="FREELY startup requires exactly one of -freelydev=1, -freelyprivate=1 or -freelymain=1.",
             match=ErrorMatch.PARTIAL_REGEX,
         )
 
