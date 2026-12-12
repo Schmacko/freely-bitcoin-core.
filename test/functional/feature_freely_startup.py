@@ -41,6 +41,9 @@ class FreelyStartupFailClosedTest(BitcoinTestFramework):
             "-natpmp=0",
             "-listenonion=0",
         ])
+        # start() launches bitcoind but does not establish the test RPC client.
+        # Wait explicitly before issuing RPC assertions, as start_node() does.
+        node.wait_for_rpc_connection()
         assert node.getblockchaininfo()["chain"] == "freely"
         assert node.getblockhash(0) == "0000000000e43054a010a58bde94ce509904f40f697fb874eedd426755cc2f78"
         # Public mode must not inherit the loopback-only addnode RPC guard.
