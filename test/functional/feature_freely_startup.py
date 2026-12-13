@@ -12,6 +12,9 @@ class FreelyStartupFailClosedTest(BitcoinTestFramework):
         self.num_nodes = 1
         # Match TestNode's cookie lookup to the FREELY chain selected at startup.
         self.chain = "freely"
+        # The framework starts this node before run_test(); give that initial
+        # node an explicit non-public mode, then test fail-closed startup below.
+        self.extra_args = [["-freelydev=1"]]
         self.setup_clean_chain = True
 
     def run_test(self):
