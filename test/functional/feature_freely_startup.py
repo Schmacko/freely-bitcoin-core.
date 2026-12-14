@@ -12,6 +12,11 @@ class FreelyStartupFailClosedTest(BitcoinTestFramework):
         self.num_nodes = 1
         # Match TestNode's cookie lookup to the FREELY chain selected at startup.
         self.chain = "freely"
+        # Offline development forbids all P2P bind arguments. The functional
+        # framework normally injects bind=127.0.0.1 into bitcoin.conf; disable
+        # that default here. The explicit public-mode test adds its own loopback
+        # bind when it intentionally starts the public-mode node.
+        self.bind_to_localhost_only = False
         # The framework starts this node before run_test(); give that initial
         # node an explicit non-public mode, then test fail-closed startup below.
         self.extra_args = [[
