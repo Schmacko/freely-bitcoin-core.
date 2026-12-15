@@ -109,7 +109,8 @@ class CMainParams : public CChainParams {
 public:
     CMainParams(const MainNetOptions& opts) {
         m_chain_type = ChainType::MAIN;
-        m_is_production_chain = true;
+        // Do not classify candidate parameters as production before identity approval.
+        m_is_production_chain = false;
         consensus.signet_blocks = false;
         consensus.signet_challenge.clear();
         consensus.nSubsidyHalvingInterval = 210000;
@@ -585,8 +586,8 @@ public:
 };
 
 /**
- * Frozen FREELY chain parameters. Public P2P remains disabled unless the
- * operator explicitly selects the production startup mode.
+ * Provisional FREELY parameters for isolated development and validation only.
+ * Production identity and public networking remain disabled pending explicit approval.
  */
 class CFreelyCandidateParams final : public CChainParams
 {
@@ -636,7 +637,7 @@ public:
             "FREELY FLY genesis 2026-11-18",
             genesis_output_script,
             1'794'960'000,
-            2238688522, // Owner-approved permanent FREELY production genesis nonce.
+            2238688522, // Provisional candidate nonce; not approved for production identity.
             0x1d00ffff,
             1,
             50 * COIN);
@@ -814,7 +815,7 @@ std::vector<int> CChainParams::GetAvailableSnapshotHeights() const
 
 std::optional<ChainType> GetNetworkForMagic(const MessageStartChars& message)
 {
-    // Frozen FREELY production message magic; public networking requires an explicit startup mode.
+    // Provisional FREELY message magic for isolated development only; not production-approved.
     constexpr MessageStartChars freely_message_start{0xfa, 0xc3, 0xb7, 0xd1};
     if (std::ranges::equal(message, freely_message_start)) {
         return ChainType::FREELY;
