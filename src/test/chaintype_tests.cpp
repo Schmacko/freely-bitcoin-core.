@@ -110,7 +110,6 @@ BOOST_AUTO_TEST_CASE(freely_public_main_mode_remains_disabled_pending_explicit_a
 {
     ArgsManager public_args;
     public_args.ForceSetArg("-freelymain", "1");
-    public_args.ForceSetArg("-addnode", "198.51.100.10:49444");
     BOOST_CHECK_THROW(CreateChainParams(public_args, ChainType::FREELY), std::runtime_error);
 }
 BOOST_AUTO_TEST_CASE(freely_development_startup_requires_isolated_mode)
@@ -390,7 +389,7 @@ BOOST_AUTO_TEST_CASE(freely_chain_selection_sets_base_but_requires_launch_author
     BOOST_CHECK_NO_THROW(SelectParams(ChainType::MAIN));
 }
 
-BOOST_AUTO_TEST_CASE(freely_candidate_contains_approved_network_and_consensus_parameters)
+BOOST_AUTO_TEST_CASE(freely_candidate_contains_provisional_network_and_consensus_parameters)
 {
     const auto params{CChainParams::FreelyCandidate()};
     BOOST_REQUIRE(params);
@@ -398,7 +397,7 @@ BOOST_AUTO_TEST_CASE(freely_candidate_contains_approved_network_and_consensus_pa
     BOOST_CHECK(params->GetChainType() == ChainType::FREELY);
     BOOST_CHECK_EQUAL(params->GetChainTypeString(), "freely");
     BOOST_CHECK(!params->IsTestChain());
-    BOOST_CHECK(params->IsProductionChain());
+    BOOST_CHECK(!params->IsProductionChain());
     BOOST_CHECK(!params->IsMockableChain());
 
     const auto& consensus = params->GetConsensus();
