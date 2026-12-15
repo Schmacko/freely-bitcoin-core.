@@ -65,7 +65,7 @@ BOOST_AUTO_TEST_CASE(invalid_chain_type_enum_is_rejected)
     BOOST_CHECK_THROW(CreateChainParams(args, invalid_chain), std::invalid_argument);
 }
 
-BOOST_AUTO_TEST_CASE(freely_approved_base_parameters_are_selected)
+BOOST_AUTO_TEST_CASE(freely_base_parameters_are_selected)
 {
     const auto base{CreateBaseChainParams(ChainType::FREELY)};
     BOOST_REQUIRE(base);
