@@ -595,8 +595,9 @@ public:
     {
         m_allows_loopback_peers = allow_loopback_peers;
         m_chain_type = ChainType::FREELY;
-        // Do not classify candidate parameters as production before identity approval.
-        m_is_production_chain = false;
+        // Keep production-chain restrictions (notably test-only override rejection)
+        // even while public startup and final network identity remain unapproved.
+        m_is_production_chain = true;
         consensus.signet_blocks = false;
         consensus.signet_challenge.clear();
         consensus.nSubsidyHalvingInterval = 210000;
