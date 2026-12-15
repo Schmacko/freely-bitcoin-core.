@@ -397,7 +397,9 @@ BOOST_AUTO_TEST_CASE(freely_candidate_contains_provisional_network_and_consensus
     BOOST_CHECK(params->GetChainType() == ChainType::FREELY);
     BOOST_CHECK_EQUAL(params->GetChainTypeString(), "freely");
     BOOST_CHECK(!params->IsTestChain());
-    BOOST_CHECK(!params->IsProductionChain());
+    // Production classification keeps test-only consensus overrides disabled;
+    // it does not activate public networking or approve the provisional identity.
+    BOOST_CHECK(params->IsProductionChain());
     BOOST_CHECK(!params->IsMockableChain());
 
     const auto& consensus = params->GetConsensus();
