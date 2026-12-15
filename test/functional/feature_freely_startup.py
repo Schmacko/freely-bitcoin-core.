@@ -40,7 +40,7 @@ class FreelyStartupFailClosedTest(BitcoinTestFramework):
             # The functional framework initializes a regtest=1 config. Disable
             # that inherited setting before selecting the FREELY chain.
             extra_args=["-regtest=0", "-chain=freely"],
-            expected_msg="FREELY startup requires exactly one of -freelydev=1, -freelyprivate=1 or -freelymain=1.",
+            expected_msg="FREELY startup requires exactly one of -freelydev=1 or -freelyprivate=1.",
             match=ErrorMatch.PARTIAL_REGEX,
         )
 
@@ -55,7 +55,6 @@ class FreelyStartupFailClosedTest(BitcoinTestFramework):
             expected_msg="FREELY public startup is disabled pending explicit production consensus and network identity approval.",
             match=ErrorMatch.PARTIAL_REGEX,
         )
-        self.stop_node(0)
 
 
 if __name__ == "__main__":
