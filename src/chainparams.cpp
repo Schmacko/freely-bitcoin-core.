@@ -192,9 +192,10 @@ std::unique_ptr<const CChainParams> CreateChainParams(const ArgsManager& args, c
             // Public P2P is deliberately opt-in. The current network has no
             // trusted DNS/fixed seeds, so operators must supply a bootstrap peer.
             const auto connect_args{args.GetArgs("-connect")};
-            // ArgsManager treats -connect=0 as a boolean false value rather than
-            // retaining "0" in GetArgs(). Check both representations.
-            const bool connect_disabled{connect_args.empty() && !args.GetBoolArg("-connect", true)};
+            // ArgsManager stores -connect=0 as a set setting but omits it from
+            // GetArgs(). IsArgSet distinguishes that explicit disable from an
+            // unset option; the latter must not silently disable public bootstrap.
+            const bool connect_disabled{args.IsArgSet("-connect") && connect_args.empty()};
             if (connect_disabled || std::find(connect_args.begin(), connect_args.end(), "0") != connect_args.end()) {
                 throw std::runtime_error("FREELY public mode does not permit -connect=0 because it disables outbound bootstrap connections.");
             }
@@ -243,10 +244,10 @@ std::unique_ptr<const CChainParams> CreateChainParams(const ArgsManager& args, c
             // or otherwise learned by the address manager. Do not treat a fresh
             // data directory as a substitute for enforcing this at startup.
             const auto connect_args{args.GetArgs("-connect")};
-            // -connect is a multi-value option, but ArgsManager parses the
-            // special value "0" as boolean false, so GetArgs() is empty.
-            // Accept only that disabled state and reject every configured peer.
-            if (!connect_args.empty() || args.GetBoolArg("-connect", true)) {
+            // ArgsManager keeps -connect=0 as an explicitly set setting while
+            // omitting it from GetArgs(). Require that exact state; an unset
+            // option retains the default outbound-connection behavior.
+            if (!args.IsArgSet("-connect") || !connect_args.empty()) {
                 throw std::runtime_error("FREELY offline development requires -connect=0 to disable automatic outbound connections.");
             }
             if (!args.GetArgs("-addnode").empty() ||
@@ -304,7 +305,7 @@ std::unique_ptr<const CChainParams> CreateChainParams(const ArgsManager& args, c
             throw std::runtime_error("FREELY loopback private mode does not permit ZMQ publish endpoints.");
         }
         const auto connect_args{args.GetArgs("-connect")};
-        if (!connect_args.empty() || args.GetBoolArg("-connect", true) ||
+        if (!args.IsArgSet("-connect") || !connect_args.empty() ||
             !args.GetArgs("-addnode").empty() ||
             !args.GetArgs("-seednode").empty() ||
             !args.GetArgs("-proxy").empty() ||
