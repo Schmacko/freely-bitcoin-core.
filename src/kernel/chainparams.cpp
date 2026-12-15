@@ -591,10 +591,9 @@ public:
 class CFreelyCandidateParams final : public CChainParams
 {
 public:
-    explicit CFreelyCandidateParams(bool allow_loopback_peers, bool allow_public_peers)
+    explicit CFreelyCandidateParams(bool allow_loopback_peers)
     {
         m_allows_loopback_peers = allow_loopback_peers;
-        m_allows_public_peers = allow_public_peers;
         m_chain_type = ChainType::FREELY;
         // Do not classify candidate parameters as production before identity approval.
         m_is_production_chain = false;
@@ -797,9 +796,9 @@ std::unique_ptr<const CChainParams> CChainParams::TestNet4(const TestNetOptions&
     return std::make_unique<const CTestNet4Params>(options);
 }
 
-std::unique_ptr<const CChainParams> CChainParams::FreelyCandidate(bool allow_loopback_peers, bool allow_public_peers)
+std::unique_ptr<const CChainParams> CChainParams::FreelyCandidate(bool allow_loopback_peers)
 {
-    return std::make_unique<const CFreelyCandidateParams>(allow_loopback_peers, allow_public_peers);
+    return std::make_unique<const CFreelyCandidateParams>(allow_loopback_peers);
 }
 
 std::vector<int> CChainParams::GetAvailableSnapshotHeights() const
