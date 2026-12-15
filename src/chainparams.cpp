@@ -189,6 +189,12 @@ std::unique_ptr<const CChainParams> CreateChainParams(const ArgsManager& args, c
         }
 
         if (public_main) {
+            // Production startup remains disabled until consensus parameters and
+            // network identity receive explicit review and approval.
+            throw std::runtime_error("FREELY public startup is disabled pending explicit production consensus and network identity approval.");
+        }
+
+        /* Public startup design retained for future reviewed implementation:
             // Public P2P is deliberately opt-in. The current network has no
             // trusted DNS/fixed seeds, so operators must supply a bootstrap peer.
             const auto connect_args{args.GetArgs("-connect")};
@@ -218,7 +224,7 @@ std::unique_ptr<const CChainParams> CreateChainParams(const ArgsManager& args, c
                 throw std::runtime_error("FREELY public mode does not permit whitebind or ZMQ publish endpoints.");
             }
             return CChainParams::FreelyCandidate(false, true);
-        }
+        } */
 
         if (offline_dev) {
             // Offline development cannot listen for P2P peers or initiate
