@@ -1,7 +1,7 @@
 # Copyright (c) 2026 The FREELY developers
 # Distributed under the MIT software license, see the accompanying
 # file COPYING or http://www.opensource.org/licenses/mit-license.php.
-"""Verify ordinary FREELY startup is rejected unless an explicit network mode is selected."""
+"""Verify FREELY startup remains fail-closed until production identity approval."""
 
 from test_framework.test_framework import BitcoinTestFramework
 from test_framework.test_node import ErrorMatch
@@ -14,11 +14,10 @@ class FreelyStartupFailClosedTest(BitcoinTestFramework):
         self.chain = "freely"
         # Offline development forbids all P2P bind arguments. The functional
         # framework normally injects bind=127.0.0.1 into bitcoin.conf; disable
-        # that default here. The explicit public-mode test adds its own loopback
-        # bind when it intentionally starts the public-mode node.
+        # that default here.
         self.bind_to_localhost_only = False
         # The framework starts this node before run_test(); give that initial
-        # node an explicit non-public mode, then test fail-closed startup below.
+        # node an explicit offline development mode, then test fail-closed startup below.
         self.extra_args = [[
             "-freelydev=1",
             "-listen=0",
@@ -45,28 +44,17 @@ class FreelyStartupFailClosedTest(BitcoinTestFramework):
             match=ErrorMatch.PARTIAL_REGEX,
         )
 
-        # Public mode is explicit and requires a configured bootstrap peer.
-        # Bind only to loopback in this test: exercise the public-mode startup
-        # and public addnode RPC policy without exposing the test runner.
-        node.start(extra_args=[
-            "-regtest=0",
-            "-chain=freely",
-            "-freelymain=1",
-            "-addnode=198.51.100.10:49444",
-            "-bind=127.0.0.1",
-            "-discover=0",
-            "-dnsseed=0",
-            "-natpmp=0",
-            "-listenonion=0",
-        ])
-        # start() launches bitcoind but does not establish the test RPC client.
-        # Wait explicitly before issuing RPC assertions, as start_node() does.
-        node.wait_for_rpc_connection()
-        assert node.getblockchaininfo()["chain"] == "freely"
-        assert node.getblockhash(0) == "0000000000e43054a010a58bde94ce509904f40f697fb874eedd426755cc2f78"
-        # Public mode must not inherit the loopback-only addnode RPC guard.
-        node.addnode("203.0.113.10:49444", "add")
-        node.addnode("203.0.113.10:49444", "remove")
+        # Supplying the reserved public-mode flag must not activate production
+        # networking before consensus parameters and network identity are approved.
+        node.assert_start_raises_init_error(
+            extra_args=[
+                "-regtest=0",
+                "-chain=freely",
+                "-freelymain=1",
+            ],
+            expected_msg="FREELY public startup is disabled pending explicit production consensus and network identity approval.",
+            match=ErrorMatch.PARTIAL_REGEX,
+        )
         self.stop_node(0)
 
 
