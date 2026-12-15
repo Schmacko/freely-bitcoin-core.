@@ -182,17 +182,14 @@ std::unique_ptr<const CChainParams> CreateChainParams(const ArgsManager& args, c
     case ChainType::FREELY: {
         const bool offline_dev{args.GetBoolArg("-freelydev", false)};
         const bool loopback_private{args.GetBoolArg("-freelyprivate", false)};
-        const bool public_main{args.GetBoolArg("-freelymain", false)};
-        const int selected_modes{int{offline_dev} + int{loopback_private} + int{public_main}};
-        if (selected_modes != 1) {
-            throw std::runtime_error("FREELY startup requires exactly one of -freelydev=1, -freelyprivate=1 or -freelymain=1.");
-        }
-
-        if (public_main) {
-            // Production startup remains disabled until consensus parameters and
-            // network identity receive explicit review and approval.
+        if (args.GetBoolArg("-freelymain", false)) {
             throw std::runtime_error("FREELY public startup is disabled pending explicit production consensus and network identity approval.");
         }
+        const int selected_modes{int{offline_dev} + int{loopback_private}};
+        if (selected_modes != 1) {
+            throw std::runtime_error("FREELY startup requires exactly one of -freelydev=1 or -freelyprivate=1.");
+        }
+
 
         if (offline_dev) {
             // Offline development cannot listen for P2P peers or initiate
