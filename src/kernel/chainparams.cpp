@@ -109,8 +109,7 @@ class CMainParams : public CChainParams {
 public:
     CMainParams(const MainNetOptions& opts) {
         m_chain_type = ChainType::MAIN;
-        // Do not classify candidate parameters as production before identity approval.
-        m_is_production_chain = false;
+        m_is_production_chain = true;
         consensus.signet_blocks = false;
         consensus.signet_challenge.clear();
         consensus.nSubsidyHalvingInterval = 210000;
@@ -597,7 +596,8 @@ public:
         m_allows_loopback_peers = allow_loopback_peers;
         m_allows_public_peers = allow_public_peers;
         m_chain_type = ChainType::FREELY;
-        m_is_production_chain = true;
+        // Do not classify candidate parameters as production before identity approval.
+        m_is_production_chain = false;
         consensus.signet_blocks = false;
         consensus.signet_challenge.clear();
         consensus.nSubsidyHalvingInterval = 210000;
