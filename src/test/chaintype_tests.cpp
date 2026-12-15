@@ -88,10 +88,9 @@ BOOST_AUTO_TEST_CASE(freely_chain_alias_selects_chain_type)
     BOOST_CHECK_THROW(args.GetChainType(), std::runtime_error);
 }
 
-BOOST_AUTO_TEST_CASE(freely_development_modes_are_mutually_exclusive)
+BOOST_AUTO_TEST_CASE(freely_startup_modes_are_mutually_exclusive)
 {
-    // Production startup must not become reachable by omitting both explicit
-    // development gates or by enabling both gates simultaneously.
+    // Startup must require exactly one explicit mode; no implicit public mode.
     ArgsManager no_mode_args;
     BOOST_CHECK_THROW(CreateChainParams(no_mode_args, ChainType::FREELY), std::runtime_error);
 
@@ -100,6 +99,43 @@ BOOST_AUTO_TEST_CASE(freely_development_modes_are_mutually_exclusive)
     both_modes_args.ForceSetArg("-natpmp", "0");
     both_modes_args.ForceSetArg("-freelyprivate", "1");
     BOOST_CHECK_THROW(CreateChainParams(both_modes_args, ChainType::FREELY), std::runtime_error);
+
+    ArgsManager public_and_private_args;
+    public_and_private_args.ForceSetArg("-freelyprivate", "1");
+    public_and_private_args.ForceSetArg("-freelymain", "1");
+    BOOST_CHECK_THROW(CreateChainParams(public_and_private_args, ChainType::FREELY), std::runtime_error);
+}
+
+BOOST_AUTO_TEST_CASE(freely_public_main_mode_requires_explicit_bootstrap_and_local_rpc)
+{
+    ArgsManager no_bootstrap_args;
+    no_bootstrap_args.ForceSetArg("-freelymain", "1");
+    BOOST_CHECK_THROW(CreateChainParams(no_bootstrap_args, ChainType::FREELY), std::runtime_error);
+
+    ArgsManager disabled_outbound_args;
+    disabled_outbound_args.ForceSetArg("-freelymain", "1");
+    disabled_outbound_args.ForceSetArg("-addnode", "198.51.100.10:49444");
+    disabled_outbound_args.ForceSetArg("-connect", "0");
+    BOOST_CHECK_THROW(CreateChainParams(disabled_outbound_args, ChainType::FREELY), std::runtime_error);
+
+    ArgsManager remote_rpc_args;
+    remote_rpc_args.ForceSetArg("-freelymain", "1");
+    remote_rpc_args.ForceSetArg("-addnode", "198.51.100.10:49444");
+    remote_rpc_args.ForceSetArg("-rpcallowip", "0.0.0.0/0");
+    BOOST_CHECK_THROW(CreateChainParams(remote_rpc_args, ChainType::FREELY), std::runtime_error);
+
+    ArgsManager public_args;
+    public_args.ForceSetArg("-freelymain", "1");
+    public_args.ForceSetArg("-addnode", "198.51.100.10:49444");
+    const auto params{CreateChainParams(public_args, ChainType::FREELY)};
+    BOOST_REQUIRE(params);
+    BOOST_CHECK(params->AllowsPublicPeers());
+    BOOST_CHECK(!params->AllowsLoopbackPeers());
+    BOOST_CHECK(params->IsProductionChain());
+    BOOST_CHECK_EQUAL(params->GetDefaultPort(), 49444);
+    BOOST_CHECK_EQUAL(params->GenesisBlock().nNonce, 2238688522U);
+    BOOST_CHECK_EQUAL(params->GenesisBlock().GetHash().GetHex(),
+                      "0000000000e43054a010a58bde94ce509904f40f697fb874eedd426755cc2f78");
 }
 
 BOOST_AUTO_TEST_CASE(freely_development_startup_requires_isolated_mode)

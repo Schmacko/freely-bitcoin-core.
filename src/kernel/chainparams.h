@@ -100,6 +100,8 @@ public:
     bool IsProductionChain() const { return m_is_production_chain; }
     /** Whether the explicitly isolated FREELY private mode permits loopback peers. */
     bool AllowsLoopbackPeers() const { return m_allows_loopback_peers; }
+    /** Whether explicitly selected FREELY mainnet mode permits public peers. */
+    bool AllowsPublicPeers() const { return m_allows_public_peers; }
     /** If this chain allows time to be mocked */
     bool IsMockableChain() const { return m_is_mockable_chain; }
     uint64_t PruneAfterHeight() const { return nPruneAfterHeight; }
@@ -182,8 +184,8 @@ public:
     static std::unique_ptr<const CChainParams> TestNet4(const TestNetOptions& options);
     static std::unique_ptr<const CChainParams> TestNet4() { const TestNetOptions opts{}; return TestNet4(opts); }
 
-    /** Return the reviewed FREELY candidate parameters for tests and offline validation only. */
-    static std::unique_ptr<const CChainParams> FreelyCandidate(bool allow_loopback_peers = false);
+    /** Return the frozen FREELY chain parameters with explicit peer policy. */
+    static std::unique_ptr<const CChainParams> FreelyCandidate(bool allow_loopback_peers = false, bool allow_public_peers = false);
 
 protected:
     CChainParams() = default;
@@ -204,6 +206,8 @@ protected:
     bool m_is_production_chain{false};
     // Runtime isolation policy only; never changes FREELY consensus parameters.
     bool m_allows_loopback_peers{false};
+    // Public P2P is enabled only by the explicit FREELY production startup gate.
+    bool m_allows_public_peers{false};
     CBlock genesis;
     std::vector<uint8_t> vFixedSeeds;
     bool fDefaultConsistencyChecks;
