@@ -181,9 +181,14 @@ std::unique_ptr<const CChainParams> CreateChainParams(const ArgsManager& args, c
     case ChainType::FREELY: {
         const bool offline_dev{args.GetBoolArg("-freelydev", false)};
         const bool loopback_private{args.GetBoolArg("-freelyprivate", false)};
-        if (offline_dev == loopback_private) {
+        if (args.GetBoolArg("-freelymain", false)) {
+            throw std::runtime_error("FREELY public startup is disabled pending explicit production consensus and network identity approval.");
+        }
+        const int selected_modes{int{offline_dev} + int{loopback_private}};
+        if (selected_modes != 1) {
             throw std::runtime_error("FREELY startup requires exactly one of -freelydev=1 or -freelyprivate=1.");
         }
+
 
         if (offline_dev) {
             // Offline development cannot listen for P2P peers or initiate
@@ -209,7 +214,10 @@ std::unique_ptr<const CChainParams> CreateChainParams(const ArgsManager& args, c
             // or otherwise learned by the address manager. Do not treat a fresh
             // data directory as a substitute for enforcing this at startup.
             const auto connect_args{args.GetArgs("-connect")};
-            if (connect_args.size() != 1 || connect_args.front() != "0") {
+            // ArgsManager keeps -connect=0 as an explicitly set setting while
+            // omitting it from GetArgs(). Require that exact state; an unset
+            // option retains the default outbound-connection behavior.
+            if (!args.IsArgSet("-connect") || !connect_args.empty()) {
                 throw std::runtime_error("FREELY offline development requires -connect=0 to disable automatic outbound connections.");
             }
             if (!args.GetArgs("-addnode").empty() ||
@@ -267,7 +275,7 @@ std::unique_ptr<const CChainParams> CreateChainParams(const ArgsManager& args, c
             throw std::runtime_error("FREELY loopback private mode does not permit ZMQ publish endpoints.");
         }
         const auto connect_args{args.GetArgs("-connect")};
-        if (connect_args.size() != 1 || connect_args.front() != "0" ||
+        if (!args.IsArgSet("-connect") || !connect_args.empty() ||
             !args.GetArgs("-addnode").empty() ||
             !args.GetArgs("-seednode").empty() ||
             !args.GetArgs("-proxy").empty() ||

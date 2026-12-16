@@ -65,7 +65,7 @@ BOOST_AUTO_TEST_CASE(invalid_chain_type_enum_is_rejected)
     BOOST_CHECK_THROW(CreateChainParams(args, invalid_chain), std::invalid_argument);
 }
 
-BOOST_AUTO_TEST_CASE(freely_approved_base_parameters_are_selected)
+BOOST_AUTO_TEST_CASE(freely_base_parameters_are_selected)
 {
     const auto base{CreateBaseChainParams(ChainType::FREELY)};
     BOOST_REQUIRE(base);
@@ -88,10 +88,9 @@ BOOST_AUTO_TEST_CASE(freely_chain_alias_selects_chain_type)
     BOOST_CHECK_THROW(args.GetChainType(), std::runtime_error);
 }
 
-BOOST_AUTO_TEST_CASE(freely_development_modes_are_mutually_exclusive)
+BOOST_AUTO_TEST_CASE(freely_startup_modes_are_mutually_exclusive)
 {
-    // Production startup must not become reachable by omitting both explicit
-    // development gates or by enabling both gates simultaneously.
+    // Startup must require exactly one explicit mode; no implicit public mode.
     ArgsManager no_mode_args;
     BOOST_CHECK_THROW(CreateChainParams(no_mode_args, ChainType::FREELY), std::runtime_error);
 
@@ -100,8 +99,19 @@ BOOST_AUTO_TEST_CASE(freely_development_modes_are_mutually_exclusive)
     both_modes_args.ForceSetArg("-natpmp", "0");
     both_modes_args.ForceSetArg("-freelyprivate", "1");
     BOOST_CHECK_THROW(CreateChainParams(both_modes_args, ChainType::FREELY), std::runtime_error);
+
+    ArgsManager public_and_private_args;
+    public_and_private_args.ForceSetArg("-freelyprivate", "1");
+    public_and_private_args.ForceSetArg("-freelymain", "1");
+    BOOST_CHECK_THROW(CreateChainParams(public_and_private_args, ChainType::FREELY), std::runtime_error);
 }
 
+BOOST_AUTO_TEST_CASE(freely_public_main_mode_remains_disabled_pending_explicit_approval)
+{
+    ArgsManager public_args;
+    public_args.ForceSetArg("-freelymain", "1");
+    BOOST_CHECK_THROW(CreateChainParams(public_args, ChainType::FREELY), std::runtime_error);
+}
 BOOST_AUTO_TEST_CASE(freely_development_startup_requires_isolated_mode)
 {
     ArgsManager args;
@@ -379,7 +389,7 @@ BOOST_AUTO_TEST_CASE(freely_chain_selection_sets_base_but_requires_launch_author
     BOOST_CHECK_NO_THROW(SelectParams(ChainType::MAIN));
 }
 
-BOOST_AUTO_TEST_CASE(freely_candidate_contains_approved_network_and_consensus_parameters)
+BOOST_AUTO_TEST_CASE(freely_candidate_contains_provisional_network_and_consensus_parameters)
 {
     const auto params{CChainParams::FreelyCandidate()};
     BOOST_REQUIRE(params);
@@ -387,6 +397,8 @@ BOOST_AUTO_TEST_CASE(freely_candidate_contains_approved_network_and_consensus_pa
     BOOST_CHECK(params->GetChainType() == ChainType::FREELY);
     BOOST_CHECK_EQUAL(params->GetChainTypeString(), "freely");
     BOOST_CHECK(!params->IsTestChain());
+    // Production classification keeps test-only consensus overrides disabled;
+    // it does not activate public networking or approve the provisional identity.
     BOOST_CHECK(params->IsProductionChain());
     BOOST_CHECK(!params->IsMockableChain());
 
