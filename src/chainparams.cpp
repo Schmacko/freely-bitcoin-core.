@@ -217,7 +217,7 @@ std::unique_ptr<const CChainParams> CreateChainParams(const ArgsManager& args, c
             // ArgsManager keeps -connect=0 as an explicitly set setting while
             // omitting it from GetArgs(). Require that exact state; an unset
             // option retains the default outbound-connection behavior.
-            if (!args.IsArgSet("-connect") || !connect_args.empty()) {
+            if (connect_args.size() != 1 || connect_args.front() != "0") {
                 throw std::runtime_error("FREELY offline development requires -connect=0 to disable automatic outbound connections.");
             }
             if (!args.GetArgs("-addnode").empty() ||
@@ -275,7 +275,7 @@ std::unique_ptr<const CChainParams> CreateChainParams(const ArgsManager& args, c
             throw std::runtime_error("FREELY loopback private mode does not permit ZMQ publish endpoints.");
         }
         const auto connect_args{args.GetArgs("-connect")};
-        if (!args.IsArgSet("-connect") || !connect_args.empty() ||
+        if (connect_args.size() != 1 || connect_args.front() != "0" ||
             !args.GetArgs("-addnode").empty() ||
             !args.GetArgs("-seednode").empty() ||
             !args.GetArgs("-proxy").empty() ||
