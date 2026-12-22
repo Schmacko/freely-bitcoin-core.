@@ -24,7 +24,9 @@ class FreelyStartupFailClosedTest(BitcoinTestFramework):
             "-discover=0",
             "-dnsseed=0",
             "-natpmp=0",
-            "-connect=0",
+            # BitcoinTestFramework writes connect=0 to bitcoin.conf when
+            # disable_autoconnect is enabled (the default). Do not duplicate it
+            # here: FREELY deliberately rejects repeated -connect values.
             "-listenonion=0",
         ]]
         self.setup_clean_chain = True
