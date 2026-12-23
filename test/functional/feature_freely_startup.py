@@ -39,9 +39,10 @@ class FreelyStartupFailClosedTest(BitcoinTestFramework):
         # If FREELY chain selection ever falls through to normal node startup,
         # this test must catch the regression before P2P initialization.
         node.assert_start_raises_init_error(
-            # The functional framework initializes a regtest=1 config. Disable
-            # that inherited setting before selecting the FREELY chain.
-            extra_args=["-regtest=0", "-chain=freely"],
+            # The framework config already selects FREELY via freely=1.
+            # Disable its inherited regtest selector without also supplying
+            # -chain=freely, which would select the chain twice.
+            extra_args=["-regtest=0"],
             expected_msg="FREELY startup requires exactly one of -freelydev=1 or -freelyprivate=1.",
             match=ErrorMatch.PARTIAL_REGEX,
         )
