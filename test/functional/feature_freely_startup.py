@@ -35,26 +35,21 @@ class FreelyStartupFailClosedTest(BitcoinTestFramework):
         node = self.nodes[0]
         self.stop_node(0)
 
-        # Deliberately do not pass -listen=0: upstream DEFAULT_LISTEN is true.
-        # If FREELY chain selection ever falls through to normal node startup,
-        # this test must catch the regression before P2P initialization.
+        # The test framework's config already selects FREELY. Do not pass
+        # -regtest=0: ArgsManager treats even an explicitly false chain selector
+        # as set, which conflicts with the configured -freely=1 selector.
+        # Deliberately omit -listen=0 so an accidental fall-through to normal
+        # startup would be caught before P2P initialization.
         node.assert_start_raises_init_error(
-            # The framework config already selects FREELY via freely=1.
-            # Disable its inherited regtest selector without also supplying
-            # -chain=freely, which would select the chain twice.
-            extra_args=["-regtest=0"],
+            extra_args=[],
             expected_msg="FREELY startup requires exactly one of -freelydev=1 or -freelyprivate=1.",
             match=ErrorMatch.PARTIAL_REGEX,
         )
 
-        # Supplying the reserved public-mode flag must not activate production
-        # networking before consensus parameters and network identity are approved.
+        # The same configured FREELY chain is retained while testing the
+        # reserved public-mode flag. No additional chain selector is needed.
         node.assert_start_raises_init_error(
-            extra_args=[
-                "-regtest=0",
-                "-chain=freely",
-                "-freelymain=1",
-            ],
+            extra_args=["-freelymain=1"],
             expected_msg="FREELY public startup is disabled pending explicit production consensus and network identity approval.",
             match=ErrorMatch.PARTIAL_REGEX,
         )
