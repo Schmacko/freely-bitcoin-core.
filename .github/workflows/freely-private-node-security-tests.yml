@@ -14,6 +14,7 @@ on:
       - "src/rpc/net.cpp"
       - "src/test/chaintype_tests.cpp"
       - "test/functional/feature_freely_development_startup.py"
+      - "test/functional/feature_freely_startup.py"
       - "test/functional/feature_freely_offline_startup.py"
       - "test/functional/feature_freely_loopback_network.py"
       - "test/functional/feature_bip94.py"
@@ -85,6 +86,7 @@ jobs:
         run: |
           python3 build/test/functional/test_runner.py --jobs=1 \
             feature_freely_development_startup.py \
+            feature_freely_startup.py \
             feature_freely_offline_startup.py \
             feature_freely_loopback_network.py \
             feature_bip94.py
