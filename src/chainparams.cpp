@@ -189,7 +189,6 @@ std::unique_ptr<const CChainParams> CreateChainParams(const ArgsManager& args, c
             throw std::runtime_error("FREELY startup requires exactly one of -freelydev=1 or -freelyprivate=1.");
         }
 
-
         if (offline_dev) {
             // Offline development cannot listen for P2P peers or initiate
             // outbound peer connections.
@@ -214,9 +213,9 @@ std::unique_ptr<const CChainParams> CreateChainParams(const ArgsManager& args, c
             // or otherwise learned by the address manager. Do not treat a fresh
             // data directory as a substitute for enforcing this at startup.
             const auto connect_args{args.GetArgs("-connect")};
-            // ArgsManager keeps -connect=0 as an explicitly set setting while
-            // omitting it from GetArgs(). Require that exact state; an unset
-            // option retains the default outbound-connection behavior.
+            // GetArgs() preserves an explicitly false setting as the string "0".
+            // Require exactly one such value; an unset option returns an empty
+            // vector and must fail closed rather than use default outbound behavior.
             if (connect_args.size() != 1 || connect_args.front() != "0") {
                 throw std::runtime_error("FREELY offline development requires -connect=0 to disable automatic outbound connections.");
             }
