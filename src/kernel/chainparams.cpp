@@ -585,10 +585,8 @@ public:
 };
 
 /**
- * Reviewed FREELY baseline with a deterministic genesis candidate for offline
- * validation and regression tests. The derived nonce/hash are not approved as
- * final production identity. Normal chain selection remains fail-closed until
- * the owner separately authorizes production network activation.
+ * Provisional FREELY parameters for isolated development and validation only.
+ * Production identity and public networking remain disabled pending explicit approval.
  */
 class CFreelyCandidateParams final : public CChainParams
 {
@@ -597,6 +595,8 @@ public:
     {
         m_allows_loopback_peers = allow_loopback_peers;
         m_chain_type = ChainType::FREELY;
+        // Keep production-chain restrictions (notably test-only override rejection)
+        // even while public startup and final network identity remain unapproved.
         m_is_production_chain = true;
         consensus.signet_blocks = false;
         consensus.signet_challenge.clear();
@@ -637,7 +637,7 @@ public:
             "FREELY FLY genesis 2026-11-18",
             genesis_output_script,
             1'794'960'000,
-            2238688522, // Candidate nonce only; not final production identity approval.
+            2238688522, // Provisional candidate nonce; not approved for production identity.
             0x1d00ffff,
             1,
             50 * COIN);
@@ -815,9 +815,7 @@ std::vector<int> CChainParams::GetAvailableSnapshotHeights() const
 
 std::optional<ChainType> GetNetworkForMagic(const MessageStartChars& message)
 {
-    // Candidate FREELY message magic for isolated development identification only.
-    // It is not final production network-identity approval; normal chain selection
-    // remains fail-closed pending explicit owner authorization.
+    // Provisional FREELY message magic for isolated development only; not production-approved.
     constexpr MessageStartChars freely_message_start{0xfa, 0xc3, 0xb7, 0xd1};
     if (std::ranges::equal(message, freely_message_start)) {
         return ChainType::FREELY;

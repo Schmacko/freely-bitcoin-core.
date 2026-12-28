@@ -181,7 +181,11 @@ std::unique_ptr<const CChainParams> CreateChainParams(const ArgsManager& args, c
     case ChainType::FREELY: {
         const bool offline_dev{args.GetBoolArg("-freelydev", false)};
         const bool loopback_private{args.GetBoolArg("-freelyprivate", false)};
-        if (offline_dev == loopback_private) {
+        if (args.GetBoolArg("-freelymain", false)) {
+            throw std::runtime_error("FREELY public startup is disabled pending explicit production consensus and network identity approval.");
+        }
+        const int selected_modes{int{offline_dev} + int{loopback_private}};
+        if (selected_modes != 1) {
             throw std::runtime_error("FREELY startup requires exactly one of -freelydev=1 or -freelyprivate=1.");
         }
 
@@ -209,6 +213,9 @@ std::unique_ptr<const CChainParams> CreateChainParams(const ArgsManager& args, c
             // or otherwise learned by the address manager. Do not treat a fresh
             // data directory as a substitute for enforcing this at startup.
             const auto connect_args{args.GetArgs("-connect")};
+            // GetArgs() preserves an explicitly false setting as the string "0".
+            // Require exactly one such value; an unset option returns an empty
+            // vector and must fail closed rather than use default outbound behavior.
             if (connect_args.size() != 1 || connect_args.front() != "0") {
                 throw std::runtime_error("FREELY offline development requires -connect=0 to disable automatic outbound connections.");
             }
