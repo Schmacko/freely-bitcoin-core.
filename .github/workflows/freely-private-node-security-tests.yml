@@ -35,6 +35,7 @@ on:
       - "src/rpc/net.cpp"
       - "src/test/chaintype_tests.cpp"
       - "test/functional/feature_freely_development_startup.py"
+      - "test/functional/feature_freely_startup.py"
       - "test/functional/feature_freely_offline_startup.py"
       - "test/functional/feature_freely_loopback_network.py"
       - "test/functional/feature_bip94.py"
